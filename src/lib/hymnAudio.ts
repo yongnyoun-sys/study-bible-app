@@ -1,6 +1,7 @@
 import type { HymnNote } from '../../shared/types';
+import type { SatbNote, SatbVoice, SatbVoiceMix } from './satbVoicing';
 
-export type HymnTimbre = 'piano' | 'organ' | 'strings';
+export type HymnTimbre = 'piano' | 'organ' | 'choir' | 'strings';
 export type PlaybackState = 'stopped' | 'playing' | 'paused';
 
 export interface HymnPlayerSnapshot {
@@ -10,6 +11,7 @@ export interface HymnPlayerSnapshot {
   elapsedBeats: number;
   totalBeats: number;
   currentNote: HymnNote | null;
+  currentSatbNote: SatbNote | null;
   currentChord: string | null;
 }
 
@@ -83,10 +85,13 @@ export function transposePitch(pitch: string, semitones: number, preferFlat = fa
 }
 
 export function parseKeyRootPc(keySignature: string): { pc: number; isMinor: boolean } {
-  const m = keySignature.trim().match(/^([A-G][#b]?)\s*(Minor|m)?/i);
+  const trimmed = keySignature.trim();
+  const m = trimmed.match(/^([A-G][#b]?)(.*)$/);
   if (!m) return { pc: 0, isMinor: false };
   const pc = NOTE_SEMITONES[m[1]] ?? 0;
-  const isMinor = Boolean(m[2]);
+  const rest = (m[2] || '').trim();
+  // Match 'Minor', 'min', or standalone 'm' — NEVER 'Major' / 'Maj'!
+  const isMinor = /\bminor\b|\bmin\b/i.test(rest) || /^m(?!aj)/i.test(rest);
   return { pc, isMinor };
 }
 
@@ -204,12 +209,11 @@ export function generateLiturgicalAccompaniment(
   };
   const pitch = (semitoneFromTonic: number, baseOctave = 4) => {
     let m = (baseOctave + 1) * 12 + pc + semitoneFromTonic;
-    while (m > 74) m -= 12; // stay comfortably in treble staff (up to D5)
-    while (m < 60) m += 12; // C4 and above
+    while (m > 74) m -= 12;
+    while (m < 60) m += 12;
     return midiToPitchName(m, preferFlat);
   };
 
-  // Scale chords
   const I = isMinor ? `${root(0)}m` : root(0);
   const IV = isMinor ? `${root(5)}m` : root(5);
   const V7 = `${root(7)}7`;
@@ -219,9 +223,7 @@ export function generateLiturgicalAccompaniment(
   const isTriple = timeSignature.startsWith('3') || timeSignature.startsWith('6');
   const styleVariant = hymnNumber % 3;
 
-  // Classic hymnal voice-leading cadences (8 bars)
   if (isTriple) {
-    // 3/4 or 6/8 gentle liturgical waltz/chorale cadence
     const degs =
       styleVariant === 0
         ? [
@@ -246,7 +248,6 @@ export function generateLiturgicalAccompaniment(
     });
   }
 
-  // 4/4 stately chorale chord progression (8 bars)
   const majorDegs: Array<[number, number, string | undefined]> =
     styleVariant === 0
       ? [
@@ -288,7 +289,9 @@ export function generateLiturgicalAccompaniment(
 }
 
 /**
- * Zero-dependency Web Audio API synthesizer tailored for liturgical hymn playback.
+ * Zero-dependency Web Audio API 4-Part SATB Hymnal Synthesizer.
+ * Supports true Soprano, Alto, Tenor, and Bass multi-voice playback with
+ * per-voice mute/unmute, solo rehearsal mode, and Piano/Organ/Choir/Strings timbres.
  * Gesture-safe for Chrome, Safari, Edge, and file:// standalone HTML.
  */
 export class HymnAudioEngine {
@@ -298,6 +301,7 @@ export class HymnAudioEngine {
   private activeNodes: Set<AudioNode> = new Set();
 
   private notes: HymnNote[] = [];
+  private satbNotes: SatbNote[] = [];
   private beatOffsets: number[] = [];
   private totalBeats = 0;
   private baseBpm = 92;
@@ -309,6 +313,14 @@ export class HymnAudioEngine {
   private loop = false;
   private accompanimentEnabled = true;
 
+  private voiceMix: SatbVoiceMix = {
+    soprano: true,
+    alto: true,
+    tenor: true,
+    bass: true,
+  };
+  private soloVoice: SatbVoice | null = null;
+
   private state: PlaybackState = 'stopped';
   private currentIndex = -1;
   private currentChord: string | null = null;
@@ -318,6 +330,7 @@ export class HymnAudioEngine {
   public load(notes: HymnNote[], baseBpm: number): void {
     this.stop();
     this.notes = notes;
+    this.satbNotes = [];
     this.baseBpm = Math.max(40, Math.min(180, baseBpm || 92));
     this.beatOffsets = [];
     let acc = 0;
@@ -328,6 +341,28 @@ export class HymnAudioEngine {
     this.totalBeats = acc;
     this.currentIndex = -1;
     this.currentChord = notes.find((n) => n.chord)?.chord ?? null;
+    this.emit();
+  }
+
+  public loadSatb(satbNotes: SatbNote[], baseBpm: number): void {
+    this.stop();
+    this.satbNotes = satbNotes;
+    this.notes = satbNotes.map((s) => ({
+      pitch: s.soprano,
+      beats: s.beats,
+      chord: s.chord,
+      lyric: s.lyric,
+    }));
+    this.baseBpm = Math.max(40, Math.min(180, baseBpm || 92));
+    this.beatOffsets = [];
+    let acc = 0;
+    for (const n of satbNotes) {
+      this.beatOffsets.push(acc);
+      acc += n.beats || 1;
+    }
+    this.totalBeats = acc;
+    this.currentIndex = -1;
+    this.currentChord = satbNotes.find((n) => n.chord)?.chord ?? null;
     this.emit();
   }
 
@@ -342,6 +377,7 @@ export class HymnAudioEngine {
   public getSnapshot(): HymnPlayerSnapshot {
     const idx = this.currentIndex;
     const note = idx >= 0 && idx < this.notes.length ? this.notes[idx] : null;
+    const satb = idx >= 0 && idx < this.satbNotes.length ? this.satbNotes[idx] : null;
     const elapsedBeats =
       idx >= 0 && idx < this.beatOffsets.length ? this.beatOffsets[idx] : 0;
     return {
@@ -351,6 +387,7 @@ export class HymnAudioEngine {
       elapsedBeats,
       totalBeats: this.totalBeats,
       currentNote: note,
+      currentSatbNote: satb,
       currentChord: this.currentChord,
     };
   }
@@ -382,9 +419,20 @@ export class HymnAudioEngine {
     this.accompanimentEnabled = enabled;
   }
 
+  public setVoiceMix(mix: SatbVoiceMix): void {
+    this.voiceMix = { ...mix };
+  }
+
+  public setVoiceEnabled(voice: SatbVoice, enabled: boolean): void {
+    this.voiceMix = { ...this.voiceMix, [voice]: enabled };
+  }
+
+  public setSoloVoice(voice: SatbVoice | null): void {
+    this.soloVoice = voice;
+  }
+
   public play(): void {
     if (this.notes.length === 0) return;
-    // Synchronously initialize & resume AudioContext inside user gesture
     const resumePromise = this.ensureContext();
     if (this.state === 'playing') return;
 
@@ -403,7 +451,6 @@ export class HymnAudioEngine {
         this.stepTo(startIdx);
       };
       resumePromise.then(begin).catch(begin);
-      // Fallback in case resume promise takes longer or runs in headless environment
       window.setTimeout(begin, 60);
     } else {
       this.stepTo(startIdx);
@@ -447,7 +494,7 @@ export class HymnAudioEngine {
     const midi = pitchToMidi(pitch);
     if (midi === null || !this.ctx) return;
     const now = this.ctx.currentTime + 0.01;
-    this.triggerVoice(midi + this.transpose, now, 0.85, 0.68);
+    this.triggerVoice(midi + this.transpose, now, 0.85, 0.65);
     if (this.accompanimentEnabled && chord) {
       const chordMidis = chordToMidiNotes(chord, this.transpose);
       chordMidis.forEach((m, i) => {
@@ -457,20 +504,49 @@ export class HymnAudioEngine {
   }
 
   /**
-   * Plays a warm liturgical tonic arpeggio chord so the user can verify speaker output immediately.
+   * Previews all currently enabled SATB voices of a chord column synchronously inside a click gesture.
+   */
+  public previewSatbNote(note: SatbNote): void {
+    if (isRestPitch(note.soprano)) return;
+    this.ensureContext();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime + 0.01;
+    this.triggerSatbChord(note, now, 0.95);
+  }
+
+  /**
+   * Plays a warm 4-voice SATB tonic arpeggio chord so users can verify speaker audio immediately.
    */
   public playTestChord(keySignature = 'G Major'): void {
     this.ensureContext();
     if (!this.ctx) return;
     const { pc, isMinor } = parseKeyRootPc(keySignature);
-    const baseMidi = 60 + ((pc + this.transpose) % 12 + 12) % 12;
-    const chordPitches = isMinor
-      ? [baseMidi - 12, baseMidi, baseMidi + 3, baseMidi + 7]
-      : [baseMidi - 12, baseMidi, baseMidi + 4, baseMidi + 7];
+    const rootPc = ((pc + this.transpose) % 12 + 12) % 12;
+    const bassMidi = 48 + rootPc - (rootPc >= 7 ? 12 : 0); // G2..F#3
+    const tenorMidi = 48 + rootPc + (isMinor ? 3 : 4);
+    const altoMidi = 48 + rootPc + 7;
+    const sopranoMidi = 60 + rootPc;
+
+    const voices: Array<{ v: SatbVoice; midi: number; vel: number }> = [
+      { v: 'bass', midi: bassMidi, vel: 0.42 },
+      { v: 'tenor', midi: tenorMidi, vel: 0.36 },
+      { v: 'alto', midi: altoMidi, vel: 0.38 },
+      { v: 'soprano', midi: sopranoMidi, vel: 0.56 },
+    ];
+
     const now = this.ctx.currentTime + 0.02;
-    chordPitches.forEach((m, idx) => {
-      this.triggerVoice(m, now + idx * 0.065, 1.1, idx === 0 ? 0.34 : 0.44);
-    });
+    let step = 0;
+    for (const item of voices) {
+      if (!this.voiceMix[item.v]) continue;
+      const gain =
+        this.soloVoice === null
+          ? item.vel
+          : this.soloVoice === item.v
+            ? 0.72
+            : 0.14;
+      this.triggerVoice(item.midi, now + step * 0.06, 1.15, gain);
+      step += 1;
+    }
   }
 
   public dispose(): void {
@@ -500,7 +576,6 @@ export class HymnAudioEngine {
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.volume;
 
-      // Gentle master limiter/compressor for rich, distortion-free liturgical sound
       const compressor = this.ctx.createDynamicsCompressor();
       compressor.threshold.value = -8;
       compressor.knee.value = 14;
@@ -508,7 +583,6 @@ export class HymnAudioEngine {
       compressor.attack.value = 0.004;
       compressor.release.value = 0.12;
 
-      // Subtle chapel acoustic ambience via damped delay network
       this.reverbSend = this.ctx.createGain();
       this.reverbSend.gain.value = 0.24;
 
@@ -535,7 +609,6 @@ export class HymnAudioEngine {
     }
 
     if (this.ctx.state === 'suspended') {
-      // Unlock Safari/iOS WebAudio with a silent 1-sample buffer inside user gesture
       try {
         const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
         const src = this.ctx.createBufferSource();
@@ -557,6 +630,55 @@ export class HymnAudioEngine {
     return null;
   }
 
+  private getVoiceVelocity(voice: SatbVoice): number {
+    if (!this.voiceMix[voice]) return 0;
+
+    // If user muted harmony via accompaniment toggle (while not soloing an inner/bass voice)
+    if (!this.accompanimentEnabled && voice !== 'soprano' && this.soloVoice !== voice) {
+      return 0;
+    }
+
+    if (this.soloVoice !== null) {
+      return this.soloVoice === voice ? 0.76 : 0.14;
+    }
+
+    switch (voice) {
+      case 'soprano':
+        return 0.56;
+      case 'bass':
+        return 0.45;
+      case 'alto':
+        return 0.36;
+      case 'tenor':
+        return 0.34;
+    }
+  }
+
+  private triggerSatbChord(satb: SatbNote, startTime: number, duration: number): void {
+    const voices: Array<{ v: SatbVoice; pitch: string; strumIdx: number }> = [
+      { v: 'bass', pitch: satb.bass, strumIdx: 0 },
+      { v: 'tenor', pitch: satb.tenor, strumIdx: 1 },
+      { v: 'alto', pitch: satb.alto, strumIdx: 2 },
+      { v: 'soprano', pitch: satb.soprano, strumIdx: 3 },
+    ];
+
+    const seenMidi = new Set<number>();
+    for (const item of voices) {
+      const vel = this.getVoiceVelocity(item.v);
+      if (vel <= 0 || isRestPitch(item.pitch)) continue;
+      const midi = pitchToMidi(item.pitch);
+      if (midi === null) continue;
+      const shifted = midi + this.transpose;
+
+      // Slight piano arpeggiation warmth for chordal clarity; simultaneous for organ/choir/strings
+      const offset = this.timbre === 'piano' ? item.strumIdx * 0.008 : 0;
+      const effectiveVel = seenMidi.has(shifted) ? vel * 0.6 : vel;
+      seenMidi.add(shifted);
+
+      this.triggerVoice(shifted, startTime + offset, duration, effectiveVel);
+    }
+  }
+
   private stepTo(index: number): void {
     if (this.state !== 'playing') return;
     if (index >= this.notes.length) {
@@ -570,6 +692,7 @@ export class HymnAudioEngine {
 
     this.currentIndex = index;
     const note = this.notes[index];
+    const satb = index < this.satbNotes.length ? this.satbNotes[index] : null;
     const beats = note.beats || note.duration || 1;
     const effectiveBpm = this.baseBpm * this.tempoScale;
     const secondsPerBeat = 60 / effectiveBpm;
@@ -586,21 +709,27 @@ export class HymnAudioEngine {
 
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime + 0.015;
-      const midi = pitchToMidi(note.pitch);
-      if (midi !== null) {
-        const noteLen = this.timbre === 'organ' ? durSec * 0.96 : durSec * 1.06;
-        this.triggerVoice(midi + this.transpose, now, noteLen, 0.72);
-      }
+      const noteLen =
+        this.timbre === 'organ' || this.timbre === 'choir'
+          ? durSec * 0.96
+          : durSec * 1.05;
 
-      // Accompaniment voice triggered on chord changes or first note
-      if (this.accompanimentEnabled && (chordChanged || index === 0) && this.currentChord) {
-        const chordDur = this.estimateChordDurationBeats(index) * secondsPerBeat;
-        const chordMidis = chordToMidiNotes(this.currentChord, this.transpose);
-        chordMidis.forEach((m, i) => {
-          const strum = this.timbre === 'piano' ? i * 0.012 : 0;
-          const vel = i === 0 ? 0.25 : 0.175;
-          this.triggerVoice(m, now + strum, Math.min(chordDur * 0.98, 4.5), vel);
-        });
+      if (satb) {
+        this.triggerSatbChord(satb, now, noteLen);
+      } else {
+        // Legacy fallback if load() was called without SATB
+        const midi = pitchToMidi(note.pitch);
+        if (midi !== null) {
+          this.triggerVoice(midi + this.transpose, now, noteLen, 0.72);
+        }
+        if (this.accompanimentEnabled && (chordChanged || index === 0) && this.currentChord) {
+          const chordDur = this.estimateChordDurationBeats(index) * secondsPerBeat;
+          const chordMidis = chordToMidiNotes(this.currentChord, this.transpose);
+          chordMidis.forEach((m, i) => {
+            const strum = this.timbre === 'piano' ? i * 0.012 : 0;
+            this.triggerVoice(m, now + strum, Math.min(chordDur * 0.98, 4.5), i === 0 ? 0.25 : 0.175);
+          });
+        }
       }
     }
 
@@ -629,6 +758,8 @@ export class HymnAudioEngine {
       this.playPianoVoice(freq, startTime, duration, velocity);
     } else if (this.timbre === 'organ') {
       this.playOrganVoice(freq, startTime, duration, velocity);
+    } else if (this.timbre === 'choir') {
+      this.playChoirVoice(freq, startTime, duration, velocity);
     } else {
       this.playStringsVoice(freq, startTime, duration, velocity);
     }
@@ -659,9 +790,8 @@ export class HymnAudioEngine {
     const partials: Array<{ ratio: number; type: OscillatorType; gain: number; detune?: number }> = [
       { ratio: 1, type: 'triangle', gain: 0.72 },
       { ratio: 1, type: 'sine', gain: 0.36, detune: 2.0 },
-      { ratio: 2, type: 'sine', gain: 0.26 },
-      { ratio: 3, type: 'sine', gain: 0.1 },
-      { ratio: 4, type: 'sine', gain: 0.04 },
+      { ratio: 2, type: 'sine', gain: 0.24 },
+      { ratio: 3, type: 'sine', gain: 0.09 },
     ];
 
     filter.connect(env);
@@ -701,22 +831,21 @@ export class HymnAudioEngine {
     const env = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3800, startTime);
+    filter.frequency.setValueAtTime(3600, startTime);
 
-    const release = 0.16;
+    const release = 0.15;
     const sustainEnd = startTime + Math.max(0.06, duration);
     env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(velocity * 0.82, startTime + 0.032);
-    env.gain.setValueAtTime(velocity * 0.78, sustainEnd);
+    env.gain.linearRampToValueAtTime(velocity * 0.78, startTime + 0.03);
+    env.gain.setValueAtTime(velocity * 0.74, sustainEnd);
     env.gain.exponentialRampToValueAtTime(0.0008, sustainEnd + release);
 
     const drawbars: Array<{ ratio: number; gain: number; type: OscillatorType }> = [
-      { ratio: 0.5, gain: 0.18, type: 'sine' },
       { ratio: 1, gain: 0.58, type: 'sine' },
       { ratio: 1, gain: 0.2, type: 'triangle' },
-      { ratio: 2, gain: 0.3, type: 'sine' },
-      { ratio: 3, gain: 0.12, type: 'sine' },
-      { ratio: 4, gain: 0.13, type: 'sine' },
+      { ratio: 2, gain: 0.28, type: 'sine' },
+      { ratio: 3, gain: 0.1, type: 'sine' },
+      { ratio: 4, gain: 0.1, type: 'sine' },
     ];
 
     filter.connect(env);
@@ -748,6 +877,69 @@ export class HymnAudioEngine {
     }
   }
 
+  /**
+   * Warm Sanctuary Choir Organ blend (formant-filtered choral voices + soft diapason organ).
+   */
+  private playChoirVoice(freq: number, startTime: number, duration: number, velocity: number): void {
+    if (!this.ctx || !this.masterGain) return;
+    const ctx = this.ctx;
+
+    const env = ctx.createGain();
+    const formant = ctx.createBiquadFilter();
+    formant.type = 'bandpass';
+    formant.frequency.setValueAtTime(Math.min(1800, Math.max(550, freq * 2.2)), startTime);
+    formant.Q.value = 1.1;
+
+    const warmth = ctx.createBiquadFilter();
+    warmth.type = 'lowpass';
+    warmth.frequency.setValueAtTime(2200, startTime);
+
+    const attack = Math.min(0.09, duration * 0.28);
+    const release = 0.24;
+    const sustainEnd = startTime + Math.max(0.08, duration);
+    env.gain.setValueAtTime(0.0001, startTime);
+    env.gain.linearRampToValueAtTime(velocity * 0.78, startTime + attack);
+    env.gain.setValueAtTime(velocity * 0.72, sustainEnd);
+    env.gain.exponentialRampToValueAtTime(0.0008, sustainEnd + release);
+
+    const voices: Array<{ type: OscillatorType; detune: number; gain: number; viaFormant: boolean }> = [
+      { type: 'triangle', detune: -4, gain: 0.48, viaFormant: false },
+      { type: 'sine', detune: 3, gain: 0.34, viaFormant: false },
+      { type: 'sawtooth', detune: -6, gain: 0.24, viaFormant: true },
+      { type: 'sawtooth', detune: 6, gain: 0.24, viaFormant: true },
+    ];
+
+    formant.connect(env);
+    warmth.connect(env);
+    env.connect(this.masterGain);
+    if (this.reverbSend) env.connect(this.reverbSend);
+
+    const stopAt = sustainEnd + release + 0.05;
+    this.activeNodes.add(env);
+
+    for (const v of voices) {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = v.type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      osc.detune.setValueAtTime(v.detune, startTime);
+      g.gain.value = v.gain;
+      osc.connect(g);
+      g.connect(v.viaFormant ? formant : warmth);
+      osc.start(startTime);
+      osc.stop(stopAt);
+      osc.onended = () => {
+        this.activeNodes.delete(env);
+        try {
+          osc.disconnect();
+          g.disconnect();
+        } catch {
+          // ignore
+        }
+      };
+    }
+  }
+
   private playStringsVoice(freq: number, startTime: number, duration: number, velocity: number): void {
     if (!this.ctx || !this.masterGain) return;
     const ctx = this.ctx;
@@ -761,17 +953,17 @@ export class HymnAudioEngine {
     filter.frequency.linearRampToValueAtTime(1200, startTime + duration + 0.35);
 
     const attack = Math.min(0.13, duration * 0.32);
-    const release = 0.38;
+    const release = 0.35;
     const sustainEnd = startTime + Math.max(0.08, duration);
 
     env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(velocity * 0.72, startTime + attack);
-    env.gain.setValueAtTime(velocity * 0.68, sustainEnd);
+    env.gain.linearRampToValueAtTime(velocity * 0.7, startTime + attack);
+    env.gain.setValueAtTime(velocity * 0.65, sustainEnd);
     env.gain.exponentialRampToValueAtTime(0.0008, sustainEnd + release);
 
     const layers: Array<{ type: OscillatorType; detune: number; gain: number }> = [
-      { type: 'sawtooth', detune: -6, gain: 0.26 },
-      { type: 'sawtooth', detune: 6, gain: 0.26 },
+      { type: 'sawtooth', detune: -6, gain: 0.25 },
+      { type: 'sawtooth', detune: 6, gain: 0.25 },
       { type: 'triangle', detune: 0, gain: 0.45 },
     ];
 

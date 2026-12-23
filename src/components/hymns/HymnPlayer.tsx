@@ -16,6 +16,7 @@ import {
   Radio,
   ExternalLink,
   Headphones,
+  Layers,
 } from 'lucide-react';
 import type { Hymn, UiLanguage } from '../../../shared/types';
 import { t } from '../../lib/i18n';
@@ -28,6 +29,8 @@ import {
   transposePitch,
   shouldUseFlatsForKey,
 } from '../../lib/hymnAudio';
+import type { SatbVoice, SatbVoiceMix } from '../../lib/satbVoicing';
+import { SATB_VOICE_COLORS } from './SheetNotationView';
 
 export interface HymnPlayerProps {
   hymn: Hymn;
@@ -40,6 +43,8 @@ export interface HymnPlayerProps {
   volume: number;
   loop: boolean;
   accompaniment: boolean;
+  voiceMix: SatbVoiceMix;
+  soloVoice: SatbVoice | null;
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
@@ -51,7 +56,17 @@ export interface HymnPlayerProps {
   onVolumeChange: (volume: number) => void;
   onLoopToggle: () => void;
   onAccompanimentToggle: () => void;
+  onToggleVoice: (voice: SatbVoice) => void;
+  onSoloVoiceChange: (voice: SatbVoice | null) => void;
+  onEnableAllVoices: () => void;
 }
+
+const VOICE_ITEMS: Array<{ id: SatbVoice; code: string; labelEn: string; labelKo: string }> = [
+  { id: 'soprano', code: 'S', labelEn: 'Soprano', labelKo: '소프라노' },
+  { id: 'alto', code: 'A', labelEn: 'Alto', labelKo: '알토' },
+  { id: 'tenor', code: 'T', labelEn: 'Tenor', labelKo: '테너' },
+  { id: 'bass', code: 'B', labelEn: 'Bass', labelKo: '베이스' },
+];
 
 export const HymnPlayer: React.FC<HymnPlayerProps> = ({
   hymn,
@@ -64,6 +79,8 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
   volume,
   loop,
   accompaniment,
+  voiceMix,
+  soloVoice,
   onPlay,
   onPause,
   onStop,
@@ -75,6 +92,9 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
   onVolumeChange,
   onLoopToggle,
   onAccompanimentToggle,
+  onToggleVoice,
+  onSoloVoiceChange,
+  onEnableAllVoices,
 }) => {
   const isPlaying = snapshot.state === 'playing';
   const isPaused = snapshot.state === 'paused';
@@ -88,14 +108,23 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
       ? Math.min(100, (snapshot.elapsedBeats / snapshot.totalBeats) * 100)
       : 0;
 
-  const activePitch =
-    snapshot.currentNote && !isRestPitch(snapshot.currentNote.pitch)
-      ? transposePitch(snapshot.currentNote.pitch, transpose, preferFlat)
-      : null;
+  const activeSatb = snapshot.currentSatbNote;
+  const formatVoicePitch = (raw: string | undefined): string => {
+    if (!raw || isRestPitch(raw)) return '—';
+    return transposePitch(raw, transpose, preferFlat);
+  };
+
+  const liveS = formatVoicePitch(activeSatb?.soprano ?? snapshot.currentNote?.pitch);
+  const liveA = formatVoicePitch(activeSatb?.alto);
+  const liveT = formatVoicePitch(activeSatb?.tenor);
+  const liveB = formatVoicePitch(activeSatb?.bass);
 
   const activeChord = snapshot.currentChord
     ? transposeChord(snapshot.currentChord, transpose, preferFlat)
     : null;
+
+  const allFourActive =
+    voiceMix.soprano && voiceMix.alto && voiceMix.tenor && voiceMix.bass && soloVoice === null;
 
   const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
     `새찬송가 ${hymn.number}장 ${hymn.titleKo}`
@@ -114,9 +143,10 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
     labelKo: string;
     icon: React.ReactElement;
   }> = [
-    { id: 'piano', labelEn: t('hymns.piano', 'en'), labelKo: t('hymns.piano', 'ko'), icon: <Piano size={14} /> },
-    { id: 'organ', labelEn: t('hymns.organ', 'en'), labelKo: t('hymns.organ', 'ko'), icon: <Music size={14} /> },
-    { id: 'strings', labelEn: 'Strings', labelKo: '스트링', icon: <Radio size={14} /> },
+    { id: 'piano', labelEn: t('hymns.piano', 'en'), labelKo: t('hymns.piano', 'ko'), icon: <Piano size={13} /> },
+    { id: 'organ', labelEn: t('hymns.organ', 'en'), labelKo: t('hymns.organ', 'ko'), icon: <Music size={13} /> },
+    { id: 'choir', labelEn: 'Choir', labelKo: '합창', icon: <Layers size={13} /> },
+    { id: 'strings', labelEn: 'Strings', labelKo: '스트링', icon: <Radio size={13} /> },
   ];
 
   return (
@@ -135,15 +165,14 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
             <span>
               {isFullScore
                 ? lang === 'ko'
-                  ? '전체 멜로디 · 가사 반주'
-                  : 'Full Melody & Lyrics'
+                  ? '4성부 (SATB) 악보 · 반주'
+                  : '4-Part SATB Score & Audio'
                 : lang === 'ko'
-                  ? `${transposedKey} 피아노·오르간 코드 반주`
-                  : `Piano/Organ Chord Accompaniment (${transposedKey})`}
+                  ? `${transposedKey} 4성부 코드 반주`
+                  : `4-Part SATB Accompaniment (${transposedKey})`}
             </span>
           </span>
 
-          {/* Animated Equalizer Bars while playing */}
           {isPlaying && (
             <span className="inline-flex items-end gap-0.5 h-3.5 px-1.5" aria-label="Playing audio">
               <span className="w-1 h-2 bg-burgundy rounded-full animate-bounce" />
@@ -161,7 +190,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
             type="button"
             onClick={onTestSound}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border bg-surface hover:bg-subtle text-[11px] font-medium text-ink-secondary transition-colors"
-            title={lang === 'ko' ? '화음 테스트로 스피커 소리 확인' : 'Play a test chord to check speaker audio'}
+            title={lang === 'ko' ? '4성부 화음 테스트로 스피커 소리 확인' : 'Play a 4-part test chord to verify speaker audio'}
           >
             <Headphones size={12} className="text-gold" />
             <span>{lang === 'ko' ? '소리 테스트' : 'Test Sound'}</span>
@@ -184,9 +213,8 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
         </div>
       </div>
 
-      {/* Top Transport & Timbre Row */}
+      {/* Top Transport & Instrument Timbre Row */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        {/* Transport buttons */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
@@ -205,8 +233,8 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
                   : isFullScore
                     ? t('hymns.play', lang)
                     : lang === 'ko'
-                      ? '반주 재생'
-                      : 'Play Accompaniment'}
+                      ? '4성부 재생'
+                      : 'Play 4-Part'}
             </span>
           </button>
 
@@ -237,7 +265,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
                 ? 'border-gold bg-gold-soft text-burgundy font-medium'
                 : 'border-border bg-surface hover:bg-subtle text-ink-muted'
             }`}
-            title={lang === 'ko' ? '반복 재생' : 'Loop melody'}
+            title={lang === 'ko' ? '반복 재생' : 'Loop hymn'}
           >
             <Repeat size={15} />
           </button>
@@ -250,47 +278,17 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
                 ? 'border-gold bg-gold-soft text-ink'
                 : 'border-border bg-surface hover:bg-subtle text-ink-muted'
             }`}
-            title={lang === 'ko' ? '코드 반주 켜기/끄기' : 'Toggle chord accompaniment'}
+            title={lang === 'ko' ? '화성 반주(알토·테너·베이스) 켜기/끄기' : 'Toggle 4-part harmony voices'}
           >
             <Music2 size={13} />
             <span className="hidden sm:inline">
-              {lang === 'ko' ? '화음' : 'Chords'}
+              {lang === 'ko' ? '4성부 화음' : 'Harmony'}
             </span>
           </button>
         </div>
 
-        {/* Live Note / Chord Readout */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-border text-xs">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isPlaying ? 'bg-burgundy animate-pulse' : isPaused ? 'bg-gold' : 'bg-border-strong'
-            }`}
-          />
-          <span className="text-ink-muted font-medium">
-            {lang === 'ko' ? '음' : 'Note'}:
-          </span>
-          <span className="font-mono font-semibold text-ink min-w-[2.2rem]">
-            {activePitch ?? '—'}
-          </span>
-          <span className="text-border-strong">|</span>
-          <span className="text-ink-muted font-medium">
-            {lang === 'ko' ? '코드' : 'Chord'}:
-          </span>
-          <span className="font-mono font-semibold text-burgundy min-w-[2rem]">
-            {activeChord ?? '—'}
-          </span>
-          {snapshot.currentNote?.lyric && (
-            <>
-              <span className="text-border-strong">|</span>
-              <span className="font-serif font-semibold text-gold text-sm">
-                “{snapshot.currentNote.lyric}”
-              </span>
-            </>
-          )}
-        </div>
-
         {/* Instrument Selector */}
-        <div className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5">
+        <div className="inline-flex flex-wrap items-center rounded-lg border border-border bg-surface p-0.5">
           {timbreOptions.map((opt) => {
             const active = timbre === opt.id;
             return (
@@ -298,7 +296,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
                 key={opt.id}
                 type="button"
                 onClick={() => onTimbreChange(opt.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   active
                     ? 'bg-burgundy text-white shadow-sm'
                     : 'text-ink-secondary hover:bg-elevated'
@@ -312,33 +310,132 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
         </div>
       </div>
 
-      {/* Progress Scrubber */}
-      <div className="space-y-1">
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] font-mono text-ink-muted tabular-nums w-12">
-            {snapshot.noteIndex >= 0 ? snapshot.noteIndex + 1 : 0}/{snapshot.totalNotes}
+      {/* 4-Part SATB Voice Mixer & Live Pitch Readout Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/80 bg-surface/90 px-3 py-2 text-xs">
+        {/* S / A / T / B Toggle & Solo Controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold text-ink-secondary mr-0.5">
+            {lang === 'ko' ? '4성부 파트:' : 'Voices:'}
           </span>
-          <div className="relative flex-1 flex items-center">
-            <div className="w-full h-1.5 rounded-full bg-subtle overflow-hidden pointer-events-none">
+
+          <button
+            type="button"
+            onClick={onEnableAllVoices}
+            className={`px-2 py-1 rounded-md border text-[11px] font-semibold transition-colors ${
+              allFourActive
+                ? 'border-burgundy bg-burgundy text-white'
+                : 'border-border bg-elevated hover:bg-subtle text-ink-secondary'
+            }`}
+          >
+            {lang === 'ko' ? '전체 4성부' : 'All 4'}
+          </button>
+
+          {VOICE_ITEMS.map((v) => {
+            const enabled = voiceMix[v.id];
+            const isSolo = soloVoice === v.id;
+            const color = SATB_VOICE_COLORS[v.id];
+            return (
               <div
-                className="h-full bg-burgundy transition-all duration-100 rounded-full"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, snapshot.totalNotes - 1)}
-              value={Math.max(0, snapshot.noteIndex)}
-              onChange={handleScrub}
-              aria-label={lang === 'ko' ? '멜로디 위치 이동' : 'Seek melody position'}
-              className="absolute inset-0 w-full opacity-0 cursor-pointer"
+                key={v.id}
+                className="inline-flex items-center rounded-md border border-border bg-elevated overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleVoice(v.id)}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold transition-opacity"
+                  style={{
+                    backgroundColor: enabled ? `${color}18` : 'transparent',
+                    color: enabled ? color : 'var(--text-muted)',
+                    opacity: enabled ? 1 : 0.5,
+                  }}
+                  title={
+                    lang === 'ko'
+                      ? `${v.labelKo} (${v.code}) 켜기/끄기`
+                      : `Toggle ${v.labelEn} (${v.code})`
+                  }
+                >
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: enabled ? color : 'var(--border-strong)' }}
+                  />
+                  <span>{v.code}</span>
+                  <span className="hidden md:inline font-medium">
+                    {lang === 'ko' ? v.labelKo : v.labelEn}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onSoloVoiceChange(isSolo ? null : v.id)}
+                  className={`px-1.5 py-1 text-[10px] font-semibold border-l border-border transition-colors ${
+                    isSolo
+                      ? 'bg-gold text-white'
+                      : 'text-ink-muted hover:bg-subtle hover:text-ink'
+                  }`}
+                  title={
+                    lang === 'ko'
+                      ? `${v.labelKo} 파트 집중 듣기 (솔로)`
+                      : `Solo ${v.labelEn} part for practice`
+                  }
+                >
+                  {lang === 'ko' ? '솔로' : 'Solo'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Live 4-Voice Note & Chord Readout */}
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px]">
+          <span style={{ color: SATB_VOICE_COLORS.soprano }}>
+            <strong>S:</strong> {liveS}
+          </span>
+          <span style={{ color: SATB_VOICE_COLORS.alto }}>
+            <strong>A:</strong> {liveA}
+          </span>
+          <span style={{ color: SATB_VOICE_COLORS.tenor }}>
+            <strong>T:</strong> {liveT}
+          </span>
+          <span style={{ color: SATB_VOICE_COLORS.bass }}>
+            <strong>B:</strong> {liveB}
+          </span>
+          {activeChord && (
+            <span className="px-1.5 py-0.5 rounded bg-burgundy-soft text-burgundy font-bold">
+              {activeChord}
+            </span>
+          )}
+          {snapshot.currentNote?.lyric && (
+            <span className="font-serif font-bold text-gold text-xs">
+              “{snapshot.currentNote.lyric}”
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Progress Scrubber */}
+      <div className="flex items-center gap-3">
+        <span className="text-[11px] font-mono text-ink-muted tabular-nums w-12">
+          {snapshot.noteIndex >= 0 ? snapshot.noteIndex + 1 : 0}/{snapshot.totalNotes}
+        </span>
+        <div className="relative flex-1 flex items-center">
+          <div className="w-full h-1.5 rounded-full bg-subtle overflow-hidden pointer-events-none">
+            <div
+              className="h-full bg-burgundy transition-all duration-100 rounded-full"
+              style={{ width: `${progressPct}%` }}
             />
           </div>
-          <span className="text-[11px] font-mono text-ink-muted tabular-nums w-14 text-right">
-            {effectiveBpm} BPM
-          </span>
+          <input
+            type="range"
+            min={0}
+            max={Math.max(0, snapshot.totalNotes - 1)}
+            value={Math.max(0, snapshot.noteIndex)}
+            onChange={handleScrub}
+            aria-label={lang === 'ko' ? '멜로디 위치 이동' : 'Seek hymn position'}
+            className="absolute inset-0 w-full opacity-0 cursor-pointer"
+          />
         </div>
+        <span className="text-[11px] font-mono text-ink-muted tabular-nums w-14 text-right">
+          {effectiveBpm} BPM
+        </span>
       </div>
 
       {/* Controls Row: Tempo, Transpose, Volume */}

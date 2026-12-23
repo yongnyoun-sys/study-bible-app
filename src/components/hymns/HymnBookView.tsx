@@ -19,7 +19,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { Hymn, HymnNote, UiLanguage } from '../../../shared/types';
+import type { Hymn, UiLanguage } from '../../../shared/types';
 import {
   type CustomHymnOverlay,
   FULL_AUDIO_HYMN_COUNT,
@@ -41,6 +41,13 @@ import {
   type HymnTimbre,
   transposeKeySignature,
 } from '../../lib/hymnAudio';
+import {
+  DEFAULT_SATB_MIX,
+  type SatbNote,
+  type SatbVoice,
+  type SatbVoiceMix,
+  buildSatbScore,
+} from '../../lib/satbVoicing';
 import { HymnPlayer } from './HymnPlayer';
 import { SheetNotationView } from './SheetNotationView';
 import { BulkHymnImportModal, CustomLyricsEditor } from './CustomLyricsEditor';
@@ -120,7 +127,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   const [isEditingLyrics, setIsEditingLyrics] = useState<boolean>(false);
   const [showBulkImport, setShowBulkImport] = useState<boolean>(false);
 
-  // Audio Synthesizer State
+  // Audio Synthesizer State (4-Part SATB)
   const engineRef = useRef<HymnAudioEngine | null>(null);
   const [timbre, setTimbre] = useState<HymnTimbre>('piano');
   const [tempoScale, setTempoScale] = useState<number>(1.0);
@@ -128,6 +135,8 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   const [volume, setVolume] = useState<number>(0.85);
   const [loop, setLoop] = useState<boolean>(false);
   const [accompaniment, setAccompaniment] = useState<boolean>(true);
+  const [voiceMix, setVoiceMix] = useState<SatbVoiceMix>(DEFAULT_SATB_MIX);
+  const [soloVoice, setSoloVoice] = useState<SatbVoice | null>(null);
   const [playerSnap, setPlayerSnap] = useState<HymnPlayerSnapshot>({
     state: 'stopped',
     noteIndex: -1,
@@ -135,6 +144,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     elapsedBeats: 0,
     totalBeats: 0,
     currentNote: null,
+    currentSatbNote: null,
     currentChord: null,
   });
 
@@ -146,6 +156,9 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   const selectedHymn: Hymn = useMemo(() => {
     return getEffectiveHymn(baseSelectedHymn, customOverlays);
   }, [baseSelectedHymn, customOverlays]);
+
+  // Native-key 4-part SATB score loaded into the audio engine (transposition applied dynamically!)
+  const nativeSatbScore = useMemo(() => buildSatbScore(selectedHymn, 0), [selectedHymn]);
 
   const activeRange = useMemo(() => {
     return HYMN_RANGES.find((r) => r.id === activeRangeId)?.range ?? null;
@@ -208,14 +221,14 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     };
   }, []);
 
-  // Load melody/accompaniment whenever hymn changes (ALL 645 hymns have playable notes!)
+  // Load 4-part SATB score whenever hymn changes (ALL 645 hymns have complete SATB notes!)
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
     setTranspose(0);
     engine.setTranspose(0);
-    engine.load(selectedHymn.melody, selectedHymn.tempo);
-  }, [selectedHymn.number, selectedHymn.melody, selectedHymn.tempo]);
+    engine.loadSatb(nativeSatbScore, selectedHymn.tempo);
+  }, [selectedHymn.number, nativeSatbScore, selectedHymn.tempo]);
 
   useEffect(() => {
     engineRef.current?.setTimbre(timbre);
@@ -241,6 +254,38 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     engineRef.current?.setAccompaniment(accompaniment);
   }, [accompaniment]);
 
+  useEffect(() => {
+    engineRef.current?.setVoiceMix(voiceMix);
+  }, [voiceMix]);
+
+  useEffect(() => {
+    engineRef.current?.setSoloVoice(soloVoice);
+  }, [soloVoice]);
+
+  const handleToggleVoice = useCallback((voice: SatbVoice) => {
+    setVoiceMix((prev) => {
+      const next = { ...prev, [voice]: !prev[voice] };
+      // Prevent muting all 4 voices accidentally
+      if (!next.soprano && !next.alto && !next.tenor && !next.bass) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
+
+  const handleSoloVoiceChange = useCallback((voice: SatbVoice | null) => {
+    setSoloVoice(voice);
+    if (voice !== null) {
+      setVoiceMix((prev) => (prev[voice] ? prev : { ...prev, [voice]: true }));
+    }
+  }, []);
+
+  const handleEnableAllVoices = useCallback(() => {
+    setVoiceMix({ soprano: true, alto: true, tenor: true, bass: true });
+    setSoloVoice(null);
+    setAccompaniment(true);
+  }, []);
+
   const handleSelectHymn = (hymnNum: number) => {
     setSelectedNumber(hymnNum);
     setMobileShowList(false);
@@ -248,14 +293,15 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     setKeypadError('');
   };
 
-  const handleNoteClick = (noteIndex: number, note: HymnNote) => {
+  const handleSatbNoteClick = (noteIndex: number, note: SatbNote) => {
     const engine = engineRef.current;
     if (!engine) return;
     if (playerSnap.state === 'playing') {
       engine.seek(noteIndex);
     } else {
       engine.seek(noteIndex);
-      engine.previewNote(note.pitch, note.chord ?? playerSnap.currentChord ?? undefined);
+      const nativeNote = nativeSatbScore[noteIndex] ?? note;
+      engine.previewSatbNote(nativeNote);
     }
   };
 
@@ -1036,7 +1082,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             />
           )}
 
-          {/* Interactive Web Audio Synthesizer Player — ALWAYS rendered for ALL 645 hymns! */}
+          {/* Interactive Web Audio 4-Part SATB Synthesizer Player — ALWAYS rendered for ALL 645 hymns! */}
           <HymnPlayer
             hymn={selectedHymn}
             lang={lang}
@@ -1048,6 +1094,8 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             volume={volume}
             loop={loop}
             accompaniment={accompaniment}
+            voiceMix={voiceMix}
+            soloVoice={soloVoice}
             onPlay={() => engineRef.current?.play()}
             onPause={() => engineRef.current?.pause()}
             onStop={() => engineRef.current?.stop()}
@@ -1059,6 +1107,9 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             onVolumeChange={setVolume}
             onLoopToggle={() => setLoop((v) => !v)}
             onAccompanimentToggle={() => setAccompaniment((v) => !v)}
+            onToggleVoice={handleToggleVoice}
+            onSoloVoiceChange={handleSoloVoiceChange}
+            onEnableAllVoices={handleEnableAllVoices}
           />
 
           {/* Ornate Hymnal Divider */}
@@ -1067,27 +1118,30 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             <span>
               {hymnIsFullScore
                 ? lang === 'ko'
-                  ? '찬송 악보 및 가사'
-                  : 'Score & Stanzas'
+                  ? '4성부 합창 악보 (SATB) 및 가사'
+                  : '4-Part SATB Score & Stanzas'
                 : hymnHasLyrics
                   ? lang === 'ko'
-                    ? '코드 반주 악보 및 개인 가사'
-                    : 'Accompaniment Score & Custom Lyrics'
+                    ? '4성부 반주 악보 및 개인 가사'
+                    : '4-Part Accompaniment Score & Custom Lyrics'
                   : lang === 'ko'
-                    ? '피아노·오르간 코드 반주 악보'
-                    : 'Piano/Organ Accompaniment & Lyrics'}
+                    ? '4성부 큰보표 악보 (소프라노·알토·테너·베이스)'
+                    : '4-Part SATB Grand Staff (S · A · T · B)'}
             </span>
             <Sparkles size={13} />
           </div>
 
-          {/* Interactive SVG Musical Staff + Lyrics (renders staff for ALL 645 hymns, plus stanzas when bundled or user-added!) */}
+          {/* Interactive SVG 4-Part SATB Grand Staff + Lyrics */}
           <SheetNotationView
             hymn={selectedHymn}
             lang={lang}
             transpose={transpose}
             activeNoteIndex={playerSnap.noteIndex}
             isPlaying={playerSnap.state === 'playing'}
-            onNoteClick={handleNoteClick}
+            voiceMix={voiceMix}
+            soloVoice={soloVoice}
+            onSatbNoteClick={handleSatbNoteClick}
+            onToggleVoice={handleToggleVoice}
           />
 
           {/* Clean Copyright-Safe Lyrics Prompt Card when catalog hymn has no custom lyrics yet */}

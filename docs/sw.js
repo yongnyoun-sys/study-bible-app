@@ -1,4 +1,4 @@
-const CACHE_NAME = 'logos-study-bible-v2';
+const CACHE_NAME = 'logos-study-bible-v3';
 const CORE_ASSETS = [
   './',
   './index.html',
