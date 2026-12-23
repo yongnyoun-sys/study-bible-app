@@ -363,6 +363,7 @@ function compileUtility(rawUtil: string): string | null {
     'border-r-2': 'border-right-width: 2px; border-right-style: solid',
     'border-dashed': 'border-style: dashed',
     'border-dotted': 'border-style: dotted',
+    'border-double': 'border-style: double',
     'border-solid': 'border-style: solid',
     'border-none': 'border-style: none',
     'outline-none': 'outline: 2px solid transparent; outline-offset: 2px',

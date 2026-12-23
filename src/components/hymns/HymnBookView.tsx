@@ -11,11 +11,15 @@ import {
   Heart,
   Info,
   ListMusic,
+  Maximize2,
+  Minimize2,
   Music,
+  Pause,
   PenLine,
   Play,
   Search,
   Sparkles,
+  Square,
   Upload,
   X,
 } from 'lucide-react';
@@ -49,7 +53,7 @@ import {
   buildSatbScore,
 } from '../../lib/satbVoicing';
 import { HymnPlayer } from './HymnPlayer';
-import { SheetNotationView } from './SheetNotationView';
+import { SATB_VOICE_COLORS, SheetNotationView } from './SheetNotationView';
 import { BulkHymnImportModal, CustomLyricsEditor } from './CustomLyricsEditor';
 
 export interface HymnBookViewProps {
@@ -118,6 +122,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   const [keypadInput, setKeypadInput] = useState<string>('');
   const [keypadError, setKeypadError] = useState<string>('');
   const [mobileShowList, setMobileShowList] = useState<boolean>(false);
+  const [openBookMode, setOpenBookMode] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
 
   // Custom local lyrics & chords overlays (localStorage)
@@ -399,48 +404,50 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
 
   return (
     <div className="flex flex-col lg:flex-row h-full min-h-0 bg-canvas text-ink overflow-hidden">
-      {/* Mobile Header Bar to toggle directory */}
-      <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-surface shrink-0">
-        <button
-          type="button"
-          onClick={() => setMobileShowList((v) => !v)}
-          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border bg-elevated text-sm font-medium text-ink"
-        >
-          <ListMusic size={16} className="text-burgundy" />
-          <span>
-            {mobileShowList
-              ? lang === 'ko'
-                ? '찬송가 본문 보기'
-                : 'View Selected Hymn'
-              : lang === 'ko'
-                ? `새찬송가 목차 (${filteredHymns.length}/${HYMNS.length})`
-                : `Hymn Index (${filteredHymns.length}/${HYMNS.length})`}
-          </span>
-        </button>
-
-        <div className="flex items-center gap-1.5">
-          <span className="font-serif font-bold text-burgundy text-sm">
-            {selectedHymn.number}장
-          </span>
+      {/* Mobile Header Bar to toggle directory (hidden in Open Book View) */}
+      {!openBookMode && (
+        <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-surface shrink-0">
           <button
             type="button"
-            onClick={() => {
-              setShowKeypad((v) => !v);
-              setKeypadError('');
-            }}
-            className="p-1.5 rounded-lg border border-border bg-elevated text-ink-secondary"
-            title={lang === 'ko' ? '번호 바로가기 (1~645)' : 'Quick Number Jump (1–645)'}
+            onClick={() => setMobileShowList((v) => !v)}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border bg-elevated text-sm font-medium text-ink"
           >
-            <Hash size={15} />
+            <ListMusic size={16} className="text-burgundy" />
+            <span>
+              {mobileShowList
+                ? lang === 'ko'
+                  ? '찬송가 본문 보기'
+                  : 'View Selected Hymn'
+                : lang === 'ko'
+                  ? `새찬송가 목차 (${filteredHymns.length}/${HYMNS.length})`
+                  : `Hymn Index (${filteredHymns.length}/${HYMNS.length})`}
+            </span>
           </button>
-        </div>
-      </div>
 
-      {/* LEFT SIDEBAR: Slimmer 1-645 Hymn Directory (lg:w-72 xl:w-80) */}
+          <div className="flex items-center gap-1.5">
+            <span className="font-serif font-bold text-burgundy text-sm">
+              {selectedHymn.number}장
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setShowKeypad((v) => !v);
+                setKeypadError('');
+              }}
+              className="p-1.5 rounded-lg border border-border bg-elevated text-ink-secondary"
+              title={lang === 'ko' ? '번호 바로가기 (1~645)' : 'Quick Number Jump (1–645)'}
+            >
+              <Hash size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* LEFT SIDEBAR: Slimmer 1-645 Hymn Directory (lg:w-72 xl:w-80; hidden in Open Book View) */}
       <aside
         className={`${
-          mobileShowList ? 'flex' : 'hidden'
-        } lg:flex flex-col w-full lg:w-72 xl:w-80 shrink-0 border-r border-border bg-surface/95 min-h-0`}
+          openBookMode ? 'hidden' : mobileShowList ? 'flex lg:flex' : 'hidden lg:flex'
+        } flex-col w-full lg:w-72 xl:w-80 shrink-0 border-r border-border bg-surface/95 min-h-0`}
       >
         {/* Directory Title & Quick Actions */}
         <div className="p-3 border-b border-border space-y-2.5 bg-elevated/40 shrink-0">
@@ -857,11 +864,111 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
       {/* RIGHT MAIN PANE: Cloth-Bound Classic Hymnal Page */}
       <main
         className={`${
-          mobileShowList ? 'hidden lg:block' : 'block'
+          !openBookMode && mobileShowList ? 'hidden lg:block' : 'block'
         } flex-1 min-w-0 min-h-0 overflow-y-auto`}
       >
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-7 py-5 pb-14 space-y-5">
+        <div
+          className={`${
+            openBookMode ? 'max-w-5xl' : 'max-w-4xl'
+          } mx-auto px-3 sm:px-6 lg:px-7 py-4 sm:py-5 pb-14 space-y-5`}
+        >
+          {/* Open Book Mode: Compact Distraction-Free Worship & SATB Control Bar */}
+          {openBookMode && (
+            <div className="rounded-xl border border-border-strong bg-surface/95 px-3 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setOpenBookMode(false)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-elevated hover:bg-subtle text-xs font-semibold text-ink"
+                >
+                  <Minimize2 size={13} className="text-burgundy" />
+                  <span>{lang === 'ko' ? '목차·기본 보기' : 'Exit Book View'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    playerSnap.state === 'playing'
+                      ? engineRef.current?.pause()
+                      : engineRef.current?.play()
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-burgundy hover:bg-burgundy-hover text-white text-xs font-semibold shadow-sm"
+                >
+                  {playerSnap.state === 'playing' ? <Pause size={13} /> : <Play size={13} />}
+                  <span>
+                    {playerSnap.state === 'playing'
+                      ? t('hymns.pause', lang)
+                      : t('hymns.play', lang)}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.stop()}
+                  disabled={playerSnap.state === 'stopped'}
+                  className="p-1.5 rounded-lg border border-border bg-elevated hover:bg-subtle text-ink-secondary disabled:opacity-40"
+                  title={t('hymns.stop', lang)}
+                >
+                  <Square size={13} />
+                </button>
+              </div>
+
+              {/* Quick S / A / T / B toggles in Open Book View */}
+              <div className="flex flex-wrap items-center gap-1">
+                {(['soprano', 'alto', 'tenor', 'bass'] as const).map((v) => {
+                  const code = v[0].toUpperCase();
+                  const enabled = voiceMix[v];
+                  const color = SATB_VOICE_COLORS[v];
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => handleToggleVoice(v)}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border text-[11px] font-bold transition-opacity"
+                      style={{
+                        backgroundColor: enabled ? `${color}18` : 'transparent',
+                        color: enabled ? color : 'var(--text-muted)',
+                        opacity: enabled ? 1 : 0.45,
+                      }}
+                      title={`Toggle ${v}`}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: enabled ? color : 'var(--border-strong)' }}
+                      />
+                      <span>{code}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Sequential #N-1 / #N+1 */}
+              <div className="inline-flex items-center rounded-lg border border-border bg-elevated overflow-hidden shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleStepSequential(-1)}
+                  className="inline-flex items-center gap-0.5 px-2 py-1.5 hover:bg-subtle text-xs font-mono text-ink-secondary"
+                >
+                  <ChevronLeft size={13} />
+                  <span>#{selectedHymn.number > 1 ? selectedHymn.number - 1 : 645}</span>
+                </button>
+                <span className="px-2 py-1.5 text-[11px] font-mono font-bold text-burgundy border-x border-border bg-surface">
+                  {selectedHymn.number}/{HYMNS.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleStepSequential(1)}
+                  className="inline-flex items-center gap-0.5 px-2 py-1.5 hover:bg-subtle text-xs font-mono text-ink-secondary"
+                >
+                  <span>#{selectedHymn.number < 645 ? selectedHymn.number + 1 : 1}</span>
+                  <ChevronRight size={13} />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Hymnal Page Masthead Card — Stacked cleanly so title NEVER crushes at 1024px / 1280px! */}
+          {!openBookMode && (
           <header className="rounded-2xl border border-border-strong/70 bg-surface p-4 sm:p-6 shadow-parchment relative overflow-hidden space-y-4">
             {/* Subtle cloth-bound gold trim line along top */}
             <div
@@ -1007,6 +1114,16 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                   <span>{copied ? t('reader.copied', lang) : lang === 'ko' ? '복사' : 'Copy'}</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenBookMode(true)}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gold/60 bg-gold-soft/60 hover:bg-gold-soft text-xs font-semibold text-burgundy transition-colors"
+                  title={lang === 'ko' ? '찬송가 책처럼 전체 화면으로 보기' : 'Expand into Open Book View'}
+                >
+                  <Maximize2 size={13} />
+                  <span>{lang === 'ko' ? '악보 크게 보기' : 'Open Book View'}</span>
+                </button>
               </div>
 
               {/* Sequential #N-1 / #N+1 Navigation across 1..645 */}
@@ -1069,6 +1186,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               </div>
             )}
           </header>
+          )}
 
           {/* Inline Custom Lyrics & Chords Editor (available for ALL 645 hymns!) */}
           {isEditingLyrics && (
@@ -1082,56 +1200,52 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             />
           )}
 
-          {/* Interactive Web Audio 4-Part SATB Synthesizer Player — ALWAYS rendered for ALL 645 hymns! */}
-          <HymnPlayer
-            hymn={selectedHymn}
-            lang={lang}
-            isFullScore={hymnIsFullScore}
-            snapshot={playerSnap}
-            timbre={timbre}
-            tempoScale={tempoScale}
-            transpose={transpose}
-            volume={volume}
-            loop={loop}
-            accompaniment={accompaniment}
-            voiceMix={voiceMix}
-            soloVoice={soloVoice}
-            onPlay={() => engineRef.current?.play()}
-            onPause={() => engineRef.current?.pause()}
-            onStop={() => engineRef.current?.stop()}
-            onSeek={(idx) => engineRef.current?.seek(idx)}
-            onTestSound={() => engineRef.current?.playTestChord(selectedHymn.keySignature)}
-            onTimbreChange={setTimbre}
-            onTempoScaleChange={setTempoScale}
-            onTransposeChange={setTranspose}
-            onVolumeChange={setVolume}
-            onLoopToggle={() => setLoop((v) => !v)}
-            onAccompanimentToggle={() => setAccompaniment((v) => !v)}
-            onToggleVoice={handleToggleVoice}
-            onSoloVoiceChange={handleSoloVoiceChange}
-            onEnableAllVoices={handleEnableAllVoices}
-          />
+          {/* Interactive Web Audio 4-Part SATB Synthesizer Player */}
+          {!openBookMode && (
+            <HymnPlayer
+              hymn={selectedHymn}
+              lang={lang}
+              isFullScore={hymnIsFullScore}
+              snapshot={playerSnap}
+              timbre={timbre}
+              tempoScale={tempoScale}
+              transpose={transpose}
+              volume={volume}
+              loop={loop}
+              accompaniment={accompaniment}
+              voiceMix={voiceMix}
+              soloVoice={soloVoice}
+              onPlay={() => engineRef.current?.play()}
+              onPause={() => engineRef.current?.pause()}
+              onStop={() => engineRef.current?.stop()}
+              onSeek={(idx) => engineRef.current?.seek(idx)}
+              onTestSound={() => engineRef.current?.playTestChord(selectedHymn.keySignature)}
+              onTimbreChange={setTimbre}
+              onTempoScaleChange={setTempoScale}
+              onTransposeChange={setTranspose}
+              onVolumeChange={setVolume}
+              onLoopToggle={() => setLoop((v) => !v)}
+              onAccompanimentToggle={() => setAccompaniment((v) => !v)}
+              onToggleVoice={handleToggleVoice}
+              onSoloVoiceChange={handleSoloVoiceChange}
+              onEnableAllVoices={handleEnableAllVoices}
+            />
+          )}
 
           {/* Ornate Hymnal Divider */}
-          <div className="ornate-divider text-xs font-serif tracking-widest uppercase">
-            <Sparkles size={13} />
-            <span>
-              {hymnIsFullScore
-                ? lang === 'ko'
-                  ? '4성부 합창 악보 (SATB) 및 가사'
-                  : '4-Part SATB Score & Stanzas'
-                : hymnHasLyrics
-                  ? lang === 'ko'
-                    ? '4성부 반주 악보 및 개인 가사'
-                    : '4-Part Accompaniment Score & Custom Lyrics'
-                  : lang === 'ko'
-                    ? '4성부 큰보표 악보 (소프라노·알토·테너·베이스)'
-                    : '4-Part SATB Grand Staff (S · A · T · B)'}
-            </span>
-            <Sparkles size={13} />
-          </div>
+          {!openBookMode && (
+            <div className="ornate-divider text-xs font-serif tracking-widest uppercase">
+              <Sparkles size={13} />
+              <span>
+                {lang === 'ko'
+                  ? '21세기 새찬송가 4성부 악보 (SATB)'
+                  : 'Formal Printed 4-Part SATB Hymnal Page'}
+              </span>
+              <Sparkles size={13} />
+            </div>
+          )}
 
-          {/* Interactive SVG 4-Part SATB Grand Staff + Lyrics */}
+          {/* Formal Printed 새찬송가 4-Part SATB Grand Staff + Book Stanzas */}
           <SheetNotationView
             hymn={selectedHymn}
             lang={lang}
@@ -1140,6 +1254,13 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             isPlaying={playerSnap.state === 'playing'}
             voiceMix={voiceMix}
             soloVoice={soloVoice}
+            categoryLabelKo={selectedCategory?.nameKo}
+            categoryLabelEn={selectedCategory?.name}
+            subsectionLabelKo={getHymnSubsectionLabel(selectedHymn.number, 'ko')}
+            subsectionLabelEn={getHymnSubsectionLabel(selectedHymn.number, 'en')}
+            openBookMode={openBookMode}
+            onToggleOpenBook={() => setOpenBookMode((v) => !v)}
+            onNavigateToVerse={onNavigateToVerse}
             onSatbNoteClick={handleSatbNoteClick}
             onToggleVoice={handleToggleVoice}
           />
