@@ -1,4 +1,9 @@
-import type { Hymn, HymnCategory, HymnNote } from '../../shared/types';
+import type { Hymn, HymnCategory, HymnNote, HymnVerse } from '../../shared/types';
+import {
+  HYMN_CATALOG_645,
+  OFFICIAL_HYMN_CATEGORIES,
+  getSubsectionForHymn,
+} from './hymnCatalog645';
 
 function n(pitch: string, beats: number, lyric?: string, chord?: string): HymnNote {
   const note: HymnNote = { pitch, beats };
@@ -7,73 +12,9 @@ function n(pitch: string, beats: number, lyric?: string, chord?: string): HymnNo
   return note;
 }
 
-export const HYMN_CATEGORIES: HymnCategory[] = [
-  {
-    id: 'worship',
-    name: 'Worship & Praise',
-    nameKo: '경배와 찬양',
-    rangeStart: 1,
-    rangeEnd: 99,
-    description: 'Doxologies, adoration of the Triune God, and creation praise.',
-    descriptionKo: '삼위일체 하나님을 향한 송영, 경배, 창조 찬양',
-  },
-  {
-    id: 'christmas',
-    name: 'Nativity & Advent',
-    nameKo: '성탄과 강림',
-    rangeStart: 100,
-    rangeEnd: 139,
-    description: 'Classic carols celebrating the incarnation and birth of Christ.',
-    descriptionKo: '구주 예수 그리스도의 탄생을 기뻐하는 성탄 찬송',
-  },
-  {
-    id: 'cross',
-    name: 'Cross & Resurrection',
-    nameKo: '십자가와 부활',
-    rangeStart: 140,
-    rangeEnd: 179,
-    description: 'Atonement at Calvary and Christ’s triumph over the grave.',
-    descriptionKo: '갈보리 십자가의 대속과 부활의 승리를 노래하는 찬송',
-  },
-  {
-    id: 'grace',
-    name: 'Grace & Salvation',
-    nameKo: '은혜와 구원',
-    rangeStart: 250,
-    rangeEnd: 329,
-    description: 'Redeeming grace, forgiveness, and assurance of salvation.',
-    descriptionKo: '죄 사함과 구원의 확신, 놀라운 은혜의 찬송',
-  },
-  {
-    id: 'prayer',
-    name: 'Prayer & Nearness',
-    nameKo: '기도와 동행',
-    rangeStart: 330,
-    rangeEnd: 404,
-    description: 'Communion with God in prayer, devotion, and daily guidance.',
-    descriptionKo: '기도의 시간과 주님과의 친밀한 동행의 찬송',
-  },
-  {
-    id: 'comfort',
-    name: 'Comfort & Peace',
-    nameKo: '위로와 평안',
-    rangeStart: 405,
-    rangeEnd: 499,
-    description: 'Unshakable peace in trials, heavenly hope, and God’s refuge.',
-    descriptionKo: '환난 중의 평안, 영원한 소망과 주님의 보호하심',
-  },
-  {
-    id: 'devotion',
-    name: 'Faith, Devotion & Fellowship',
-    nameKo: '헌신·믿음·교제',
-    rangeStart: 500,
-    rangeEnd: 645,
-    description: 'Consecration, trust in Scripture, fellowship, and spiritual warfare.',
-    descriptionKo: '삶의 헌신, 말씀 의지, 성도의 교제와 믿음의 싸움',
-  },
-];
+export const HYMN_CATEGORIES: HymnCategory[] = OFFICIAL_HYMN_CATEGORIES;
 
-export const HYMNS: Hymn[] = [
+const FULL_HYMNS: Hymn[] = [
   // 1. 찬송가 1장 — 만복의 근원 하나님 (Doxology / Old Hundredth)
   {
     number: 1,
@@ -393,7 +334,7 @@ export const HYMNS: Hymn[] = [
   // 5. 찬송가 31장 — 찬양하라 복되신 구세주 예수 (Praise Him! Praise Him!)
   {
     number: 31,
-    oldNumber: 41,
+    oldNumber: 46,
     titleKo: '찬양하라 복되신 구세주 예수',
     titleEn: 'Praise Him! Praise Him!',
     categoryId: 'worship',
@@ -994,7 +935,7 @@ export const HYMNS: Hymn[] = [
   {
     number: 122,
     oldNumber: 122,
-    titleKo: '참 반가운 신도여',
+    titleKo: '참 반가운 성도여',
     titleEn: 'O Come, All Ye Faithful',
     categoryId: 'christmas',
     keySignature: 'G Major',
@@ -1220,13 +1161,13 @@ export const HYMNS: Hymn[] = [
     historyNoteKo: '찰스 웨슬리의 깊이 있는 성육신 신학 찬송시에 1855년 윌리엄 커밍스가 멘델스존의 웅장한 축전 합창 선율을 결합하여 탄생했습니다.',
   },
 
-  // 15. 찬송가 144장 — 예수 나를 위하여 (Jesus, Keep Me Near the Cross)
+  // 15. 찬송가 439장 — 십자가로 가까이 (Jesus, Keep Me Near the Cross)
   {
-    number: 144,
-    oldNumber: 144,
-    titleKo: '예수 나를 위하여',
+    number: 439,
+    oldNumber: 496,
+    titleKo: '십자가로 가까이',
     titleEn: 'Jesus, Keep Me Near the Cross',
-    categoryId: 'cross',
+    categoryId: 'christian-life',
     keySignature: 'F Major',
     timeSignature: '6/8',
     tempo: 88,
@@ -1662,13 +1603,13 @@ export const HYMNS: Hymn[] = [
     historyNoteKo: '프랜시스 해버갈이 1874년 머물던 가정의 모든 가족이 회심한 감격 속에서 삶의 모든 영역을 주께 드리기로 서원하며 지은 헌신 찬송입니다.',
   },
 
-  // 20. 찬송가 220장 — 사랑하는 주님 앞에 (Blest Be the Tie That Binds / Dennis)
+  // 20. 찬송가 221장 — 주 믿는 형제들 (Blest Be the Tie That Binds / Dennis)
   {
-    number: 220,
-    oldNumber: 278,
-    titleKo: '사랑하는 주님 앞에',
+    number: 221,
+    oldNumber: 525,
+    titleKo: '주 믿는 형제들',
     titleEn: 'Blest Be the Tie That Binds',
-    categoryId: 'devotion',
+    categoryId: 'church',
     keySignature: 'F Major',
     timeSignature: '3/4',
     tempo: 94,
@@ -1844,7 +1785,7 @@ export const HYMNS: Hymn[] = [
   {
     number: 288,
     oldNumber: 204,
-    titleKo: '예수로 나의 구주 삼고',
+    titleKo: '예수를 나의 구주 삼고',
     titleEn: 'Blessed Assurance, Jesus Is Mine',
     categoryId: 'grace',
     keySignature: 'D Major',
@@ -3433,24 +3374,412 @@ export const HYMNS: Hymn[] = [
     historyNote: 'Composed by Martin Luther around 1529 as the Battle Hymn of the Reformation, inspired by Psalm 46 (“God is our refuge and strength”).',
     historyNoteKo: '마르틴 루터가 시편 46편(“하나님은 우리의 피난처시요 힘이시니”)을 바탕으로 1529년경 작사·작곡한 종교개혁의 대표적인 승리 찬송입니다.',
   },
+
+  // 39. 찬송가 645장 — 아멘 (Seven-Fold Amen / John Stainer)
+  {
+    number: 645,
+    oldNumber: 558,
+    titleKo: '아멘',
+    titleEn: 'Seven-Fold Amen (Stainer)',
+    categoryId: 'liturgy',
+    keySignature: 'G Major',
+    timeSignature: '4/4',
+    tempo: 78,
+    year: 1873,
+    composer: 'John Stainer',
+    composerKo: '존 스테이너',
+    lyricist: 'Liturgical Response',
+    lyricistKo: '전통 예배 응답송',
+    tuneName: 'DRESDEN / STAINER SEVENFOLD AMEN',
+    scriptureRefs: [
+      { bookId: 66, chapter: 7, verse: 12, labelEn: 'Revelation 7:12', labelKo: '요한계시록 7:12' },
+      { bookId: 19, chapter: 106, verse: 48, labelEn: 'Psalm 106:48', labelKo: '시편 106:48' },
+    ],
+    verses: [
+      {
+        number: 1,
+        linesKo: [
+          '아멘 아멘 아멘 아멘',
+          '아멘 아멘 아멘',
+        ],
+        linesEn: [
+          'Amen, Amen, Amen, Amen,',
+          'Amen, Amen, Amen.',
+        ],
+        chords: ['G | C G | Em A7 D', 'G C | G D7 G | C G'],
+      },
+    ],
+    melody: [
+      n('G4', 2, '아', 'G'), n('A4', 2, '멘', 'D7'),
+      n('B4', 2, '아', 'G'), n('C5', 2, '멘', 'C'),
+      n('D5', 2, '아', 'G'), n('C5', 2, '멘', 'Am'),
+      n('B4', 2, '아', 'Em'), n('A4', 2, '멘', 'D7'),
+      n('B4', 2, '아', 'G'), n('C5', 2, '멘', 'C'),
+      n('D5', 2, '아', 'G'), n('B4', 2, '멘', 'D7'),
+      n('C5', 2, '아', 'C'), n('B4', 4, '멘', 'G'),
+    ],
+    historyNote: 'Composed in 1873 by Sir John Stainer, organist of St. Paul’s Cathedral, London, as the closing liturgical benediction response of the 21st-Century Korean Hymnal (#645).',
+    historyNoteKo: '런던 세인트폴 대성당 오르가니스트 존 스테이너가 1873년에 작곡한 7중 아멘송으로, 21세기 새찬송가의 대미를 장식하는 645장입니다.',
+  },
 ];
 
+const FULL_HYMN_MAP = new Map<number, Hymn>();
+for (const h of FULL_HYMNS) {
+  FULL_HYMN_MAP.set(h.number, h);
+}
+
+// Complete 21세기 새찬송가 1장~645장 (exact 645 hymns, ordered 1..645, zero missing numbers)
+export const HYMNS: Hymn[] = HYMN_CATALOG_645.map(([num, oldNum, titleKo, titleEn]) => {
+  const sub = getSubsectionForHymn(num);
+  const full = FULL_HYMN_MAP.get(num);
+
+  if (full) {
+    return {
+      ...full,
+      number: num,
+      oldNumber: oldNum > 0 ? oldNum : full.oldNumber,
+      titleKo,
+      categoryId: sub.categoryId,
+    };
+  }
+
+  const oldNoteKo = oldNum > 0 ? ` (통일찬송가 ${oldNum}장)` : ' (21세기 새찬송가 신수록곡)';
+  const oldNoteEn = oldNum > 0 ? ` (Unified Hymnal #${oldNum})` : ' (Added in the 21st-Century Korean Hymnal)';
+
+  return {
+    number: num,
+    oldNumber: oldNum > 0 ? oldNum : undefined,
+    titleKo,
+    titleEn,
+    categoryId: sub.categoryId,
+    keySignature: sub.keySignature,
+    timeSignature: sub.timeSignature,
+    tempo: sub.tempo,
+    scriptureRefs: sub.scriptureRefs,
+    verses: [],
+    melody: [],
+    historyNote: `Hymn #${num} in the 21st-Century Korean Hymnal${oldNoteEn}, classified under ${sub.subEn}. Personal lyrics and chord sheets can be added or imported locally via the editor above.`,
+    historyNoteKo: `21세기 새찬송가 ${num}장${oldNoteKo}으로, 「${sub.subKo}」 부문에 수록된 찬송입니다. 상단의 '가사·코드 입력' 또는 '일괄 가져오기'를 통해 개인 묵상용 가사와 코드를 저장할 수 있습니다.`,
+  };
+});
+
+export const FULL_AUDIO_HYMN_COUNT = FULL_HYMN_MAP.size;
+
+export function hasFullAudio(hymn: Hymn): boolean {
+  return hymn.melody.length > 0;
+}
+
+export function getHymnSubsectionLabel(num: number, lang: 'en' | 'ko'): string {
+  const sub = getSubsectionForHymn(num);
+  return lang === 'ko' ? sub.subKo : sub.subEn;
+}
+
 export function getHymnByNumber(num: number): Hymn | undefined {
+  if (num >= 1 && num <= HYMNS.length) {
+    const direct = HYMNS[num - 1];
+    if (direct && direct.number === num) return direct;
+  }
   return HYMNS.find((h) => h.number === num) ?? HYMNS.find((h) => h.oldNumber === num);
 }
 
-export function searchHymns(query: string, categoryId?: string, onlyFavorites?: Set<number>): Hymn[] {
+// ============================================================================
+// Personal / Local Custom Lyrics & Chords Overlay (localStorage persistence)
+// ============================================================================
+
+export const CUSTOM_HYMNS_STORAGE_KEY = 'logos_study_bible_custom_hymns_v1';
+
+export interface CustomHymnOverlay {
+  verses: HymnVerse[];
+  chorus?: {
+    linesKo: string[];
+    linesEn?: string[];
+    chords?: string[];
+  };
+  keySignature?: string;
+  timeSignature?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export function loadCustomHymnOverlays(): Record<number, CustomHymnOverlay> {
+  if (typeof window === 'undefined' || !window.localStorage) return {};
+  try {
+    const raw = window.localStorage.getItem(CUSTOM_HYMNS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<number, CustomHymnOverlay> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const num = parseInt(k, 10);
+      if (num >= 1 && num <= 645 && v && typeof v === 'object') {
+        out[num] = v as CustomHymnOverlay;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function persistCustomHymnOverlays(overlays: Record<number, CustomHymnOverlay>): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(CUSTOM_HYMNS_STORAGE_KEY, JSON.stringify(overlays));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function saveCustomHymnOverlay(
+  hymnNumber: number,
+  overlay: CustomHymnOverlay
+): Record<number, CustomHymnOverlay> {
+  const current = loadCustomHymnOverlays();
+  const next: Record<number, CustomHymnOverlay> = {
+    ...current,
+    [hymnNumber]: {
+      ...overlay,
+      updatedAt: new Date().toISOString(),
+    },
+  };
+  persistCustomHymnOverlays(next);
+  return next;
+}
+
+export function deleteCustomHymnOverlay(hymnNumber: number): Record<number, CustomHymnOverlay> {
+  const current = loadCustomHymnOverlays();
+  const next = { ...current };
+  delete next[hymnNumber];
+  persistCustomHymnOverlays(next);
+  return next;
+}
+
+export function getEffectiveHymn(
+  hymn: Hymn,
+  overlays?: Record<number, CustomHymnOverlay>
+): Hymn {
+  const ov = overlays?.[hymn.number];
+  if (!ov) return hymn;
+  return {
+    ...hymn,
+    keySignature: ov.keySignature?.trim() || hymn.keySignature,
+    timeSignature: ov.timeSignature?.trim() || hymn.timeSignature,
+    verses: ov.verses.length > 0 ? ov.verses : hymn.verses,
+    chorus: ov.chorus && ov.chorus.linesKo.length > 0 ? ov.chorus : hymn.chorus,
+  };
+}
+
+export function exportCustomHymnsJson(overlays: Record<number, CustomHymnOverlay>): string {
+  const list = Object.entries(overlays)
+    .map(([numStr, ov]) => ({
+      number: parseInt(numStr, 10),
+      ...ov,
+    }))
+    .sort((a, b) => a.number - b.number);
+  return JSON.stringify(list, null, 2);
+}
+
+/**
+ * Parses either JSON (array of { number, verses, chorus?, keySignature? } or map { "301": { ... } })
+ * OR plain-text format:
+ *   #301
+ *   1. 지금까지 지내온 것...
+ *   [후렴]
+ *   ...
+ */
+export function bulkImportCustomHymns(rawText: string): {
+  importedCount: number;
+  overlays: Record<number, CustomHymnOverlay>;
+  error?: string;
+} {
+  const trimmed = rawText.trim();
+  const current = loadCustomHymnOverlays();
+  if (!trimmed) {
+    return { importedCount: 0, overlays: current, error: 'Empty input.' };
+  }
+
+  const next = { ...current };
+  let importedCount = 0;
+
+  // Attempt JSON import first
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const entries: Array<{ num: number; data: any }> = [];
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (item && typeof item === 'object') {
+            const num = parseInt(String(item.number ?? item.hymnNumber ?? ''), 10);
+            if (num >= 1 && num <= 645) entries.push({ num, data: item });
+          }
+        }
+      } else if (parsed && typeof parsed === 'object') {
+        for (const [k, v] of Object.entries(parsed)) {
+          const num = parseInt(k, 10);
+          if (num >= 1 && num <= 645 && v && typeof v === 'object') {
+            entries.push({ num, data: v });
+          }
+        }
+      }
+
+      for (const { num, data } of entries) {
+        const rawVerses: HymnVerse[] = Array.isArray(data.verses)
+          ? data.verses
+              .map((v: any, idx: number) => ({
+                number: typeof v.number === 'number' ? v.number : idx + 1,
+                linesKo: Array.isArray(v.linesKo)
+                  ? v.linesKo.map(String).filter((s: string) => s.trim().length > 0)
+                  : typeof v.text === 'string'
+                    ? v.text.split('\n').map((s: string) => s.trim()).filter(Boolean)
+                    : [],
+                linesEn: Array.isArray(v.linesEn)
+                  ? v.linesEn.map(String).filter((s: string) => s.trim().length > 0)
+                  : undefined,
+                chords: Array.isArray(v.chords)
+                  ? v.chords.map(String).filter((s: string) => s.trim().length > 0)
+                  : undefined,
+              }))
+              .filter((v: HymnVerse) => v.linesKo.length > 0)
+          : [];
+
+        const rawChorus =
+          data.chorus && Array.isArray(data.chorus.linesKo) && data.chorus.linesKo.length > 0
+            ? {
+                linesKo: data.chorus.linesKo.map(String),
+                linesEn: Array.isArray(data.chorus.linesEn) ? data.chorus.linesEn.map(String) : undefined,
+                chords: Array.isArray(data.chorus.chords) ? data.chorus.chords.map(String) : undefined,
+              }
+            : undefined;
+
+        if (rawVerses.length > 0 || rawChorus) {
+          next[num] = {
+            verses: rawVerses,
+            chorus: rawChorus,
+            keySignature: typeof data.keySignature === 'string' ? data.keySignature : undefined,
+            timeSignature: typeof data.timeSignature === 'string' ? data.timeSignature : undefined,
+            notes: typeof data.notes === 'string' ? data.notes : undefined,
+            updatedAt: new Date().toISOString(),
+          };
+          importedCount += 1;
+        }
+      }
+
+      if (importedCount === 0) {
+        return {
+          importedCount: 0,
+          overlays: current,
+          error: 'No valid hymn entries (number 1–645 with verses) found in JSON.',
+        };
+      }
+      persistCustomHymnOverlays(next);
+      return { importedCount, overlays: next };
+    } catch {
+      return {
+        importedCount: 0,
+        overlays: current,
+        error: 'Invalid JSON syntax. Please verify formatting or use plain-text #number format.',
+      };
+    }
+  }
+
+  // Plain-text multi-hymn format (#301 ... #302 ...)
+  const blocks = trimmed.split(/(?=^#\s*\d{1,3}\b)/m).filter((b) => b.trim().length > 0);
+  for (const block of blocks) {
+    const lines = block.split(/\r?\n/);
+    const headerMatch = lines[0].trim().match(/^#\s*(\d{1,3})\b/);
+    if (!headerMatch) continue;
+    const num = parseInt(headerMatch[1], 10);
+    if (num < 1 || num > 645) continue;
+
+    const verses: HymnVerse[] = [];
+    let currentVerse: HymnVerse | null = null;
+    let inChorus = false;
+    const chorusLines: string[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      if (/^\[?(후렴|refrain|chorus)\]?:?$/i.test(line)) {
+        inChorus = true;
+        currentVerse = null;
+        continue;
+      }
+      const verseStart = line.match(/^(\d+)[.)]\s*(.+)$/);
+      if (verseStart) {
+        inChorus = false;
+        currentVerse = {
+          number: parseInt(verseStart[1], 10),
+          linesKo: [verseStart[2].trim()],
+        };
+        verses.push(currentVerse);
+        continue;
+      }
+      if (inChorus) {
+        chorusLines.push(line);
+      } else {
+        if (!currentVerse) {
+          currentVerse = { number: verses.length + 1, linesKo: [] };
+          verses.push(currentVerse);
+        }
+        currentVerse.linesKo.push(line);
+      }
+    }
+
+    if (verses.length > 0 || chorusLines.length > 0) {
+      next[num] = {
+        verses,
+        chorus: chorusLines.length > 0 ? { linesKo: chorusLines } : undefined,
+        updatedAt: new Date().toISOString(),
+      };
+      importedCount += 1;
+    }
+  }
+
+  if (importedCount === 0) {
+    return {
+      importedCount: 0,
+      overlays: current,
+      error: 'Could not detect any #number blocks (e.g. "#301").',
+    };
+  }
+
+  persistCustomHymnOverlays(next);
+  return { importedCount, overlays: next };
+}
+
+export interface HymnSearchOptions {
+  range?: [number, number] | null;
+  onlyFullAudio?: boolean;
+  customOverlays?: Record<number, CustomHymnOverlay>;
+}
+
+export function searchHymns(
+  query: string,
+  categoryId?: string,
+  onlyFavorites?: Set<number>,
+  options?: HymnSearchOptions
+): Hymn[] {
   const q = query.trim().toLowerCase();
+  const range = options?.range ?? null;
+  const onlyFullAudio = Boolean(options?.onlyFullAudio);
+  const overlays = options?.customOverlays;
+
   return HYMNS.filter((h) => {
+    if (range && (h.number < range[0] || h.number > range[1])) {
+      return false;
+    }
     if (categoryId && categoryId !== 'all' && h.categoryId !== categoryId) {
       return false;
     }
     if (onlyFavorites && !onlyFavorites.has(h.number)) {
       return false;
     }
+    if (onlyFullAudio && !hasFullAudio(h)) {
+      return false;
+    }
     if (!q) return true;
 
-    const cleanNum = q.replace(/장$/g, '').trim();
+    const cleanNum = q.replace(/장$/g, '').replace(/^#/, '').trim();
     if (/^\d+$/.test(cleanNum)) {
       const nVal = parseInt(cleanNum, 10);
       if (
@@ -3475,17 +3804,20 @@ export function searchHymns(query: string, categoryId?: string, onlyFavorites?: 
       return true;
     }
 
+    const effective = overlays?.[h.number] ? getEffectiveHymn(h, overlays) : h;
+
     // Search across all Korean & English verse lines and chorus
-    for (const v of h.verses) {
+    for (const v of effective.verses) {
       if (v.linesKo.some((l) => l.toLowerCase().includes(q))) return true;
       if (v.linesEn && v.linesEn.some((l) => l.toLowerCase().includes(q))) return true;
     }
-    if (h.chorus) {
-      if (h.chorus.linesKo.some((l) => l.toLowerCase().includes(q))) return true;
-      if (h.chorus.linesEn && h.chorus.linesEn.some((l) => l.toLowerCase().includes(q))) return true;
+    if (effective.chorus) {
+      if (effective.chorus.linesKo.some((l) => l.toLowerCase().includes(q))) return true;
+      if (effective.chorus.linesEn && effective.chorus.linesEn.some((l) => l.toLowerCase().includes(q))) return true;
     }
 
     return false;
   });
 }
+
 

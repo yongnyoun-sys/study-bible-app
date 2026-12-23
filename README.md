@@ -1,6 +1,6 @@
 # Logos Heritage Study Bible (로고스 스터디 성경)
 
-A flagship bilingual (**English / 한국어**) Study Bible application featuring a refined classic parchment aesthetic (**Ivory**, **Aged Sepia**, and **Deep Dark** themes), **NKJV** primary reading with **10 translations** (including **개역한글 / 개역개정 / 새번역**), **2–4 column parallel study (영한 대조 성경)**, **5 classic scholars** (Matthew Henry, Charles Spurgeon, John Gill, Jamieson-Fausset-Brown, Albert Barnes), **Nave's Topical Index**, **TSK Cross-References**, **Strong's Hebrew/Greek Word Study**, a **38-hymn Korean Hymn Book (찬송가)** with SVG musical staff & Web Audio Piano/Organ/Strings synthesizer, an **8-era Interactive OT & NT Bible Atlas** (99 sites, 17 toggleable routes, Smart Chapter Map), and a **Personal Study Suite** (highlights, bookmarks, verse notes, sermon notes, and 5 reading plans).
+A flagship bilingual (**English / 한국어**) Study Bible application featuring a refined classic parchment aesthetic (**Ivory**, **Aged Sepia**, and **Deep Dark** themes), **NKJV** primary reading with **10 translations** (including **개역한글 / 개역개정 / 새번역**), **2–4 column parallel study (영한 대조 성경)**, **5 classic scholars** (Matthew Henry, Charles Spurgeon, John Gill, Jamieson-Fausset-Brown, Albert Barnes), **Nave's Topical Index**, **TSK Cross-References**, **Strong's Hebrew/Greek Word Study**, a **complete 645-hymn 21세기 새찬송가 (#1–#645)** with 39 full-audio classics (SVG musical staff & Web Audio Piano/Organ/Strings synthesizer) plus custom lyrics/chords editor, an **8-era Interactive OT & NT Bible Atlas** (99 sites, 17 toggleable routes, Smart Chapter Map), and a **Personal Study Suite** (highlights, bookmarks, verse notes, sermon notes, and 5 reading plans).
 
 ---
 
@@ -10,7 +10,7 @@ No Node.js, Bun, or terminal required!
 
 1. Copy or download **`dist/classic-study-bible-standalone.html`** to your Mac, Windows, or Linux computer.
 2. **Double-click** `classic-study-bible-standalone.html` to open it directly in **Chrome, Edge, Safari, or Firefox**.
-3. Everything works offline immediately — including 50 classic OT & NT chapters in EN/KO, all 5 scholars, Strong's lexicon, Nave's topics, all 38 Korean hymns with Web Audio playback, and all 8 interactive Bible maps.
+3. Everything works offline immediately — including 50 classic OT & NT chapters in EN/KO, all 5 scholars, Strong's lexicon, Nave's topics, all 645 Korean hymns (#1–#645, with 39 playable Web Audio piano/organ classics), and all 8 interactive Bible maps.
 4. **Online chapters:** When your computer has internet access, opening any unbundled chapter across all 66 books (or toggling *Prefer Live Online Bible APIs* in **Settings → API & Import**) automatically fetches live text via public Bible APIs and caches it in your browser.
 5. **Saving & Backup:** All highlights, bookmarks, verse notes, sermon notes, reading plan progress, favorite hymns, and settings save automatically in your browser's `localStorage`. Open **Local Storage** (top-right) or **Settings → API & Import** anytime to export/import a portable JSON backup.
 

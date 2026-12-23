@@ -112,6 +112,9 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
   const [lyricLang, setLyricLang] = useState<LyricLangMode>('bilingual');
   const [showChords, setShowChords] = useState<boolean>(true);
 
+  const hasMelody = hymn.melody.length > 0;
+  const effectiveViewMode: SheetViewMode = hasMelody ? viewMode : 'lyrics';
+
   const preferFlat = shouldUseFlatsForKey(hymn.keySignature, transpose);
   const transposedKeySig = transposeKeySignature(hymn.keySignature, transpose);
   const keyRoot = getKeyRoot(transposedKeySig);
@@ -185,48 +188,55 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
       {/* View Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
         {/* View Mode Tabs */}
-        <div className="inline-flex items-center rounded-lg border border-border bg-elevated p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setViewMode('both')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium transition-colors ${
-              viewMode === 'both'
-                ? 'bg-surface text-burgundy shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            <Columns2 size={13} />
-            <span>{lang === 'ko' ? '가사 + 악보' : 'Lead Sheet'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('lyrics')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium transition-colors ${
-              viewMode === 'lyrics'
-                ? 'bg-surface text-burgundy shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            <AlignLeft size={13} />
+        {hasMelody ? (
+          <div className="inline-flex items-center rounded-lg border border-border bg-elevated p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode('both')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium transition-colors ${
+                effectiveViewMode === 'both'
+                  ? 'bg-surface text-burgundy shadow-sm'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <Columns2 size={13} />
+              <span>{lang === 'ko' ? '가사 + 악보' : 'Lead Sheet'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('lyrics')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium transition-colors ${
+                effectiveViewMode === 'lyrics'
+                  ? 'bg-surface text-burgundy shadow-sm'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <AlignLeft size={13} />
+              <span>{lang === 'ko' ? '가사 및 코드' : 'Lyrics & Chords'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('staff')}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium transition-colors ${
+                effectiveViewMode === 'staff'
+                  ? 'bg-surface text-burgundy shadow-sm'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <Music size={13} />
+              <span>{t('hymns.showNotation', lang)}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-burgundy">
+            <AlignLeft size={14} />
             <span>{lang === 'ko' ? '가사 및 코드' : 'Lyrics & Chords'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('staff')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md font-medium transition-colors ${
-              viewMode === 'staff'
-                ? 'bg-surface text-burgundy shadow-sm'
-                : 'text-ink-secondary hover:text-ink'
-            }`}
-          >
-            <Music size={13} />
-            <span>{t('hymns.showNotation', lang)}</span>
-          </button>
-        </div>
+          </div>
+        )}
 
         {/* Right Controls: Language & Chords */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {viewMode !== 'staff' && (
+          {effectiveViewMode !== 'staff' && (
             <div className="inline-flex items-center rounded-lg border border-border bg-elevated p-0.5">
               <span className="px-1.5 text-ink-muted">
                 <Languages size={13} />
@@ -270,7 +280,7 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
       </div>
 
       {/* SVG Musical Staff & Lead Sheet View */}
-      {(viewMode === 'staff' || viewMode === 'both') && (
+      {hasMelody && (effectiveViewMode === 'staff' || effectiveViewMode === 'both') && (
         <div className="rounded-xl border border-border bg-surface p-3 sm:p-4 shadow-parchment">
           <div className="flex items-center justify-between gap-2 mb-2 text-xs text-ink-muted">
             <div className="flex items-center gap-2">
@@ -653,10 +663,10 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
       )}
 
       {/* Lyrics & Chords View */}
-      {(viewMode === 'lyrics' || viewMode === 'both') && (
+      {(effectiveViewMode === 'lyrics' || effectiveViewMode === 'both') && (
         <div className="space-y-4">
           {/* Live karaoke-style phrase ribbon when playing in lyrics-only mode */}
-          {viewMode === 'lyrics' && isPlaying && activeNoteIndex >= 0 && (
+          {hasMelody && effectiveViewMode === 'lyrics' && isPlaying && activeNoteIndex >= 0 && (
             <div className="rounded-lg border border-gold bg-gold-soft/70 px-3.5 py-2 flex items-center gap-2 overflow-x-auto text-xs">
               <span className="font-semibold text-burgundy whitespace-nowrap">
                 {lang === 'ko' ? '재생 중:' : 'Now Singing:'}
