@@ -17,6 +17,7 @@ import {
 import { AuthModal } from './components/layout/AuthModal';
 import { NavRail } from './components/layout/NavRail';
 import { SettingsModal } from './components/layout/SettingsModal';
+import { ShareInstallModal } from './components/layout/ShareInstallModal';
 import { TopBar } from './components/layout/TopBar';
 import { BibleReader } from './components/reader/BibleReader';
 import { QuickSearchModal } from './components/reader/QuickSearchModal';
@@ -69,8 +70,52 @@ export default function App() {
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+
+  // PWA Installability state (Chrome / Samsung Internet WebAPK)
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
+  const [isInstalled, setIsInstalled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.matchMedia?.('(display-mode: standalone)')?.matches === true ||
+      (window.navigator as any)?.standalone === true
+    );
+  });
+
+  useEffect(() => {
+    const onBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e);
+    };
+    const onAppInstalled = () => {
+      setIsInstalled(true);
+      setDeferredInstallPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
+
+  const handleTriggerInstall = useCallback(async (): Promise<boolean> => {
+    if (!deferredInstallPrompt) return false;
+    try {
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        setIsInstalled(true);
+        setDeferredInstallPrompt(null);
+        return true;
+      }
+    } catch {
+      // ignore prompt errors
+    }
+    return false;
+  }, [deferredInstallPrompt]);
 
   const applyBundle = useCallback((bundle: StudyDataBundle) => {
     setHighlights(bundle.highlights || []);
@@ -430,10 +475,13 @@ export default function App() {
         theme={settings.theme}
         user={user}
         standalone={standalone}
+        canInstall={Boolean(deferredInstallPrompt)}
+        isInstalled={isInstalled}
         currentReferenceLabel={currentReferenceLabel}
         onChangeLang={(uiLanguage: UiLanguage) => handleUpdateSettings({ uiLanguage })}
         onChangeTheme={(theme: ThemeMode) => handleUpdateSettings({ theme })}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenShare={() => setShareModalOpen(true)}
         onOpenSettings={() => setSettingsModalOpen(true)}
         onOpenAuth={() => setAuthModalOpen(true)}
         onToggleMobileMenu={() => setMobileMenuOpen((v) => !v)}
@@ -581,6 +629,16 @@ export default function App() {
         }}
         onImportStudyData={handleImportStudyData}
         onLogout={handleLogout}
+      />
+
+      {/* Install App & One-Tap Family Share Modal (with QR Code) */}
+      <ShareInstallModal
+        open={shareModalOpen}
+        lang={settings.uiLanguage}
+        canInstall={Boolean(deferredInstallPrompt)}
+        isInstalled={isInstalled}
+        onTriggerInstall={handleTriggerInstall}
+        onClose={() => setShareModalOpen(false)}
       />
 
       {/* Study Bible Settings, Typography, Backup/Restore, API Keys & Custom JSON Importer */}

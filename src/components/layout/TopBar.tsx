@@ -7,6 +7,7 @@ import {
   Moon,
   Search,
   Settings,
+  Share2,
   Sun,
   User,
   UserCheck,
@@ -19,10 +20,13 @@ export interface TopBarProps {
   theme: ThemeMode;
   user: UserProfile | null;
   standalone?: boolean;
+  canInstall?: boolean;
+  isInstalled?: boolean;
   currentReferenceLabel?: string;
   onChangeLang: (lang: UiLanguage) => void;
   onChangeTheme: (theme: ThemeMode) => void;
   onOpenSearch: () => void;
+  onOpenShare: () => void;
   onOpenSettings: () => void;
   onOpenAuth: () => void;
   onToggleMobileMenu: () => void;
@@ -34,10 +38,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   theme,
   user,
   standalone = false,
+  canInstall = false,
+  isInstalled = false,
   currentReferenceLabel,
   onChangeLang,
   onChangeTheme,
   onOpenSearch,
+  onOpenShare,
   onOpenSettings,
   onOpenAuth,
   onToggleMobileMenu,
@@ -170,12 +177,35 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
         </div>
 
+        {/* Share / Install App */}
+        <button
+          type="button"
+          onClick={onOpenShare}
+          title={lang === 'ko' ? '앱 설치 및 가족 공유' : 'Install App & Share'}
+          aria-label={lang === 'ko' ? '앱 설치 및 가족 공유' : 'Install App & Share'}
+          className="relative h-9 px-2 sm:px-2.5 rounded-lg bg-elevated hover:bg-subtle border border-border hover:border-border-strong text-burgundy text-xs font-semibold flex items-center gap-1.5 transition-colors shrink-0"
+        >
+          <Share2 size={15} />
+          <span className="hidden sm:inline">
+            {canInstall && !isInstalled
+              ? lang === 'ko'
+                ? '설치·공유'
+                : 'Install'
+              : lang === 'ko'
+              ? '공유'
+              : 'Share'}
+          </span>
+          {canInstall && !isInstalled && (
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-gold border border-surface" />
+          )}
+        </button>
+
         {/* Settings */}
         <button
           type="button"
           onClick={onOpenSettings}
           title={t('nav.settings', lang)}
-          className="p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-elevated border border-transparent hover:border-border transition-colors"
+          className="p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-elevated border border-transparent hover:border-border transition-colors shrink-0"
         >
           <Settings size={18} />
         </button>

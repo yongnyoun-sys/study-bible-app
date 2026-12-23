@@ -1,5 +1,12 @@
-const CACHE_NAME = 'logos-study-bible-v1';
-const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'logos-study-bible-v2';
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  './icon.svg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

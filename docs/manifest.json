@@ -1,7 +1,8 @@
 {
+  "id": "/study-bible-app/",
   "name": "Logos Heritage Study Bible — 로고스 스터디 성경",
   "short_name": "Study Bible",
-  "description": "Classic Study Bible with NKJV & Korean parallel reading, 5 classic scholars, Strong's word study, 645 Korean hymns (새찬송가) with Piano/Organ playback, and 8 interactive Bible maps.",
+  "description": "Classic Study Bible with full 66-book English & Korean parallel reading, 5 classic scholars, Strong's word study, 645 Korean hymns (새찬송가) with Piano/Organ playback, and 8 interactive Bible maps.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,10 +11,28 @@
   "orientation": "any",
   "icons": [
     {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
