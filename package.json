@@ -1,0 +1,14 @@
+{
+  "name": "study-bible-app",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "build:css": "bun scripts/build-css.ts",
+    "build:standalone": "bun scripts/build-standalone.ts",
+    "start": "bun server/index.ts",
+    "dev": "bun scripts/build.ts && bun --watch server/index.ts",
+    "check": "bun scripts/build.ts"
+  }
+}

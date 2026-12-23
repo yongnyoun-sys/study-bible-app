@@ -1,0 +1,211 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================================
+   Classic Study Bible Design Tokens
+   Themes: Warm Ivory / Parchment (default), Aged Sepia, Deep Dark
+   Accents: Burgundy (#7C2D36) & Burnished Gold (#B8860B)
+   ============================================================================ */
+
+:root,
+[data-theme='ivory'] {
+  --bg-canvas: #faf6ee;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f4ede0;
+  --bg-subtle: #efe6d5;
+
+  --text-primary: #221c16;
+  --text-secondary: #53473b;
+  --text-muted: #7d6f5f;
+
+  --accent-burgundy: #7c2d36;
+  --accent-burgundy-hover: #64222a;
+  --accent-burgundy-soft: rgba(124, 45, 54, 0.1);
+
+  --accent-gold: #b8860b;
+  --accent-gold-soft: rgba(184, 134, 11, 0.16);
+
+  --border-color: #e3d7c3;
+  --border-strong: #cbb99e;
+  --shadow-color: rgba(45, 31, 18, 0.1);
+  --red-letter: #9e2226;
+
+  /* Verse highlight palettes */
+  --hl-gold: rgba(245, 208, 97, 0.38);
+  --hl-amber: rgba(244, 162, 97, 0.34);
+  --hl-sage: rgba(132, 183, 138, 0.34);
+  --hl-sky: rgba(119, 179, 224, 0.32);
+  --hl-rose: rgba(226, 132, 149, 0.32);
+  --hl-lavender: rgba(177, 146, 217, 0.32);
+}
+
+[data-theme='sepia'] {
+  --bg-canvas: #efe5d1;
+  --bg-surface: #f5ecda;
+  --bg-elevated: #e6d7bc;
+  --bg-subtle: #dccaa9;
+
+  --text-primary: #2d2116;
+  --text-secondary: #5c4833;
+  --text-muted: #7f6850;
+
+  --accent-burgundy: #742630;
+  --accent-burgundy-hover: #5b1d25;
+  --accent-burgundy-soft: rgba(116, 38, 48, 0.12);
+
+  --accent-gold: #9d7008;
+  --accent-gold-soft: rgba(157, 112, 8, 0.2);
+
+  --border-color: #d2bfa0;
+  --border-strong: #b89f78;
+  --shadow-color: rgba(52, 34, 16, 0.14);
+  --red-letter: #8e1e22;
+
+  --hl-gold: rgba(235, 192, 68, 0.42);
+  --hl-amber: rgba(232, 148, 82, 0.38);
+  --hl-sage: rgba(118, 168, 124, 0.36);
+  --hl-sky: rgba(104, 162, 206, 0.34);
+  --hl-rose: rgba(212, 116, 134, 0.36);
+  --hl-lavender: rgba(164, 134, 204, 0.36);
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #141210;
+  --bg-surface: #1d1916;
+  --bg-elevated: #26211d;
+  --bg-subtle: #302923;
+
+  --text-primary: #ece4d8;
+  --text-secondary: #beb2a2;
+  --text-muted: #8e8172;
+
+  --accent-burgundy: #c85a66;
+  --accent-burgundy-hover: #d86d79;
+  --accent-burgundy-soft: rgba(200, 90, 102, 0.18);
+
+  --accent-gold: #d9a734;
+  --accent-gold-soft: rgba(217, 167, 52, 0.2);
+
+  --border-color: #332c25;
+  --border-strong: #4a4037;
+  --shadow-color: rgba(0, 0, 0, 0.45);
+  --red-letter: #e66e6e;
+
+  --hl-gold: rgba(217, 167, 52, 0.28);
+  --hl-amber: rgba(224, 134, 70, 0.28);
+  --hl-sage: rgba(108, 168, 118, 0.28);
+  --hl-sky: rgba(94, 160, 212, 0.28);
+  --hl-rose: rgba(212, 108, 130, 0.28);
+  --hl-lavender: rgba(164, 132, 212, 0.28);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Refined custom scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+  }
+}
+
+/* Typography utility classes for Scripture reading */
+.scripture-text {
+  font-family: 'Crimson Pro', 'EB Garamond', 'Noto Serif KR', Georgia, serif;
+  font-feature-settings: 'liga' 1, 'kern' 1, 'onum' 0;
+  letter-spacing: 0.005em;
+}
+
+.scripture-font-garamond {
+  font-family: 'EB Garamond', 'Crimson Pro', 'Noto Serif KR', Georgia, serif;
+}
+
+.scripture-font-crimson {
+  font-family: 'Crimson Pro', 'EB Garamond', 'Noto Serif KR', Georgia, serif;
+}
+
+.scripture-font-sans {
+  font-family: 'Inter', 'Noto Sans KR', -apple-system, sans-serif;
+}
+
+.drop-cap::first-letter {
+  float: left;
+  font-size: 3.1em;
+  line-height: 0.85;
+  padding-right: 0.14em;
+  padding-top: 0.05em;
+  font-weight: 600;
+  color: var(--accent-burgundy);
+  font-family: 'EB Garamond', 'Crimson Pro', Georgia, serif;
+}
+
+/* Verse highlights */
+.verse-hl-gold {
+  background-color: var(--hl-gold);
+}
+.verse-hl-amber {
+  background-color: var(--hl-amber);
+}
+.verse-hl-sage {
+  background-color: var(--hl-sage);
+}
+.verse-hl-sky {
+  background-color: var(--hl-sky);
+}
+.verse-hl-rose {
+  background-color: var(--hl-rose);
+}
+.verse-hl-lavender {
+  background-color: var(--hl-lavender);
+}
+
+/* Verse flash animation when jumped to from Topics, Hymns, Maps, or Notes */
+@keyframes verseFocusPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(184, 134, 11, 0.55);
+    background-color: var(--accent-gold-soft);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(184, 134, 11, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(184, 134, 11, 0);
+  }
+}
+
+.verse-focus-pulse {
+  animation: verseFocusPulse 1.8s ease-out 1;
+  border-radius: 6px;
+}
+
+/* Decorative horizontal rule for chapter headers */
+.ornate-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--accent-gold);
+}
+.ornate-divider::before,
+.ornate-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+}

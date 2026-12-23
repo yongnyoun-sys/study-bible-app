@@ -1,0 +1,8 @@
+# Local runtime user database & API cache (created automatically at runtime)
+server/data/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+*.swp

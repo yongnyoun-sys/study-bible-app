@@ -1,0 +1,367 @@
+import React from 'react';
+import {
+  Play,
+  Pause,
+  Square,
+  SkipBack,
+  Repeat,
+  Volume2,
+  VolumeX,
+  Piano,
+  Music,
+  Music2,
+  Minus,
+  Plus,
+  RotateCcw,
+  Radio,
+} from 'lucide-react';
+import type { Hymn, UiLanguage } from '../../../shared/types';
+import { t } from '../../lib/i18n';
+import {
+  type HymnTimbre,
+  type HymnPlayerSnapshot,
+  isRestPitch,
+  transposeChord,
+  transposeKeySignature,
+  transposePitch,
+  shouldUseFlatsForKey,
+} from '../../lib/hymnAudio';
+
+export interface HymnPlayerProps {
+  hymn: Hymn;
+  lang: UiLanguage;
+  snapshot: HymnPlayerSnapshot;
+  timbre: HymnTimbre;
+  tempoScale: number;
+  transpose: number;
+  volume: number;
+  loop: boolean;
+  accompaniment: boolean;
+  onPlay: () => void;
+  onPause: () => void;
+  onStop: () => void;
+  onSeek: (noteIndex: number) => void;
+  onTimbreChange: (timbre: HymnTimbre) => void;
+  onTempoScaleChange: (scale: number) => void;
+  onTransposeChange: (semitones: number) => void;
+  onVolumeChange: (volume: number) => void;
+  onLoopToggle: () => void;
+  onAccompanimentToggle: () => void;
+}
+
+export const HymnPlayer: React.FC<HymnPlayerProps> = ({
+  hymn,
+  lang,
+  snapshot,
+  timbre,
+  tempoScale,
+  transpose,
+  volume,
+  loop,
+  accompaniment,
+  onPlay,
+  onPause,
+  onStop,
+  onSeek,
+  onTimbreChange,
+  onTempoScaleChange,
+  onTransposeChange,
+  onVolumeChange,
+  onLoopToggle,
+  onAccompanimentToggle,
+}) => {
+  const isPlaying = snapshot.state === 'playing';
+  const isPaused = snapshot.state === 'paused';
+  const preferFlat = shouldUseFlatsForKey(hymn.keySignature, transpose);
+
+  const effectiveBpm = Math.round(hymn.tempo * tempoScale);
+  const transposedKey = transposeKeySignature(hymn.keySignature, transpose);
+
+  const progressPct =
+    snapshot.totalBeats > 0 && snapshot.noteIndex >= 0
+      ? Math.min(100, (snapshot.elapsedBeats / snapshot.totalBeats) * 100)
+      : 0;
+
+  const activePitch =
+    snapshot.currentNote && !isRestPitch(snapshot.currentNote.pitch)
+      ? transposePitch(snapshot.currentNote.pitch, transpose, preferFlat)
+      : null;
+
+  const activeChord = snapshot.currentChord
+    ? transposeChord(snapshot.currentChord, transpose, preferFlat)
+    : null;
+
+  const handleScrub = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const idx = parseInt(e.target.value, 10);
+    if (!Number.isNaN(idx)) {
+      onSeek(idx);
+    }
+  };
+
+  const timbreOptions: Array<{
+    id: HymnTimbre;
+    labelEn: string;
+    labelKo: string;
+    icon: React.ReactElement;
+  }> = [
+    { id: 'piano', labelEn: t('hymns.piano', 'en'), labelKo: t('hymns.piano', 'ko'), icon: <Piano size={14} /> },
+    { id: 'organ', labelEn: t('hymns.organ', 'en'), labelKo: t('hymns.organ', 'ko'), icon: <Music size={14} /> },
+    { id: 'strings', labelEn: 'Strings', labelKo: '스트링 패드', icon: <Radio size={14} /> },
+  ];
+
+  return (
+    <div className="rounded-xl border border-border bg-elevated/80 p-3.5 sm:p-4 shadow-parchment space-y-3">
+      {/* Top Transport & Timbre Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Transport buttons */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={isPlaying ? onPause : onPlay}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-burgundy hover:bg-burgundy-hover text-white text-sm font-medium shadow-sm transition-colors"
+            title={isPlaying ? t('hymns.pause', lang) : t('hymns.play', lang)}
+          >
+            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+            <span>
+              {isPlaying
+                ? t('hymns.pause', lang)
+                : isPaused
+                  ? lang === 'ko'
+                    ? '이어서 재생'
+                    : 'Resume'
+                  : t('hymns.play', lang)}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onStop}
+            disabled={snapshot.state === 'stopped'}
+            className="p-2 rounded-lg border border-border bg-surface hover:bg-subtle text-ink-secondary disabled:opacity-40 transition-colors"
+            title={t('hymns.stop', lang)}
+          >
+            <Square size={15} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSeek(0)}
+            className="p-2 rounded-lg border border-border bg-surface hover:bg-subtle text-ink-secondary transition-colors"
+            title={lang === 'ko' ? '처음부터' : 'Restart'}
+          >
+            <SkipBack size={15} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onLoopToggle}
+            className={`p-2 rounded-lg border transition-colors ${
+              loop
+                ? 'border-gold bg-gold-soft text-burgundy font-medium'
+                : 'border-border bg-surface hover:bg-subtle text-ink-muted'
+            }`}
+            title={lang === 'ko' ? '반복 재생' : 'Loop melody'}
+          >
+            <Repeat size={15} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onAccompanimentToggle}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+              accompaniment
+                ? 'border-gold bg-gold-soft text-ink'
+                : 'border-border bg-surface hover:bg-subtle text-ink-muted'
+            }`}
+            title={lang === 'ko' ? '코드 반주 켜기/끄기' : 'Toggle chord accompaniment'}
+          >
+            <Music2 size={13} />
+            <span className="hidden sm:inline">
+              {lang === 'ko' ? '화음 반주' : 'Chords'}
+            </span>
+          </button>
+        </div>
+
+        {/* Live Note / Chord Readout */}
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface border border-border text-xs">
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isPlaying ? 'bg-burgundy animate-pulse' : isPaused ? 'bg-gold' : 'bg-border-strong'
+            }`}
+          />
+          <span className="text-ink-muted font-medium">
+            {lang === 'ko' ? '현재 음' : 'Note'}:
+          </span>
+          <span className="font-mono font-semibold text-ink min-w-[2.2rem]">
+            {activePitch ?? '—'}
+          </span>
+          <span className="text-border-strong">|</span>
+          <span className="text-ink-muted font-medium">
+            {lang === 'ko' ? '코드' : 'Chord'}:
+          </span>
+          <span className="font-mono font-semibold text-burgundy min-w-[2rem]">
+            {activeChord ?? '—'}
+          </span>
+          {snapshot.currentNote?.lyric && (
+            <>
+              <span className="text-border-strong">|</span>
+              <span className="font-serif font-semibold text-gold text-sm">
+                “{snapshot.currentNote.lyric}”
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Instrument Selector */}
+        <div className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5">
+          {timbreOptions.map((opt) => {
+            const active = timbre === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => onTimbreChange(opt.id)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                  active
+                    ? 'bg-burgundy text-white shadow-sm'
+                    : 'text-ink-secondary hover:bg-elevated'
+                }`}
+              >
+                {opt.icon}
+                <span>{lang === 'ko' ? opt.labelKo : opt.labelEn}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Progress Scrubber */}
+      <div className="space-y-1">
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] font-mono text-ink-muted tabular-nums w-12">
+            {snapshot.noteIndex >= 0 ? snapshot.noteIndex + 1 : 0}/{snapshot.totalNotes}
+          </span>
+          <div className="relative flex-1 flex items-center">
+            <div className="w-full h-1.5 rounded-full bg-subtle overflow-hidden pointer-events-none">
+              <div
+                className="h-full bg-burgundy transition-all duration-100 rounded-full"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, snapshot.totalNotes - 1)}
+              value={Math.max(0, snapshot.noteIndex)}
+              onChange={handleScrub}
+              aria-label={lang === 'ko' ? '멜로디 위치 이동' : 'Seek melody position'}
+              className="absolute inset-0 w-full opacity-0 cursor-pointer"
+            />
+          </div>
+          <span className="text-[11px] font-mono text-ink-muted tabular-nums w-14 text-right">
+            {effectiveBpm} BPM
+          </span>
+        </div>
+      </div>
+
+      {/* Controls Row: Tempo, Transpose, Volume */}
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pt-1 border-t border-border/70 text-xs">
+        {/* Tempo Slider */}
+        <div className="flex items-center gap-2 min-w-[180px]">
+          <span className="text-ink-secondary font-medium whitespace-nowrap">
+            {t('hymns.tempo', lang)}
+          </span>
+          <input
+            type="range"
+            min={60}
+            max={140}
+            step={5}
+            value={Math.round(tempoScale * 100)}
+            onChange={(e) => onTempoScaleChange(Number(e.target.value) / 100)}
+            className="w-24 sm:w-28 accent-burgundy cursor-pointer"
+          />
+          <span className="font-mono text-ink-muted tabular-nums w-9">
+            {Math.round(tempoScale * 100)}%
+          </span>
+          {tempoScale !== 1 && (
+            <button
+              type="button"
+              onClick={() => onTempoScaleChange(1)}
+              className="p-1 rounded hover:bg-subtle text-ink-muted"
+              title={lang === 'ko' ? '기본 빠르기' : 'Reset tempo'}
+            >
+              <RotateCcw size={12} />
+            </button>
+          )}
+        </div>
+
+        {/* Transpose Stepper */}
+        <div className="flex items-center gap-1.5">
+          <span className="text-ink-secondary font-medium whitespace-nowrap">
+            {t('hymns.transpose', lang)}
+          </span>
+          <div className="inline-flex items-center rounded-md border border-border bg-surface overflow-hidden">
+            <button
+              type="button"
+              onClick={() => onTransposeChange(Math.max(-5, transpose - 1))}
+              disabled={transpose <= -5}
+              className="px-2 py-1 hover:bg-elevated disabled:opacity-35 text-ink-secondary"
+              title={lang === 'ko' ? '반음 내리기' : 'Transpose down 1 semitone'}
+            >
+              <Minus size={12} />
+            </button>
+            <span className="px-2.5 py-1 font-mono font-semibold text-ink border-x border-border min-w-[5.2rem] text-center">
+              {transposedKey}
+              {transpose !== 0 && (
+                <span className="text-burgundy ml-1">
+                  ({transpose > 0 ? `+${transpose}` : transpose})
+                </span>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => onTransposeChange(Math.min(5, transpose + 1))}
+              disabled={transpose >= 5}
+              className="px-2 py-1 hover:bg-elevated disabled:opacity-35 text-ink-secondary"
+              title={lang === 'ko' ? '반음 올리기' : 'Transpose up 1 semitone'}
+            >
+              <Plus size={12} />
+            </button>
+          </div>
+          {transpose !== 0 && (
+            <button
+              type="button"
+              onClick={() => onTransposeChange(0)}
+              className="p-1 rounded hover:bg-subtle text-ink-muted"
+              title={lang === 'ko' ? '원조로 되돌리기' : 'Reset key'}
+            >
+              <RotateCcw size={12} />
+            </button>
+          )}
+        </div>
+
+        {/* Volume */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onVolumeChange(volume > 0 ? 0 : 0.72)}
+            className="text-ink-secondary hover:text-ink transition-colors"
+            title={volume > 0 ? (lang === 'ko' ? '음소거' : 'Mute') : (lang === 'ko' ? '음소거 해제' : 'Unmute')}
+          >
+            {volume === 0 ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={2}
+            value={Math.round(volume * 100)}
+            onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
+            aria-label={lang === 'ko' ? '음량' : 'Volume'}
+            className="w-20 accent-gold cursor-pointer"
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
