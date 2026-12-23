@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8f323d"/>
+      <stop offset="100%" stop-color="#5a1d24"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f3d68a"/>
+      <stop offset="100%" stop-color="#b8860b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="90" fill="none" stroke="url(#gold)" stroke-width="8" opacity="0.75"/>
+  <!-- Open Bible pages -->
+  <path d="M108 156 C158 138 214 142 256 172 C298 142 354 138 404 156 L404 358 C354 342 298 346 256 376 C214 346 158 342 108 358 Z" fill="#faf6ee" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round"/>
+  <line x1="256" y1="172" x2="256" y2="376" stroke="#c8a96e" stroke-width="6"/>
+  <!-- Gold bookmark ribbon -->
+  <path d="M312 146 L312 246 L328 232 L344 246 L344 146 Z" fill="#b8860b"/>
+  <!-- Subtle gold cross emblem on left page -->
+  <path d="M180 208 L180 296 M148 240 L212 240" stroke="#7c2d36" stroke-width="14" stroke-linecap="round"/>
+  <!-- Scripture lines on right page -->
+  <line x1="286" y1="268" x2="372" y2="268" stroke="#8a7965" stroke-width="10" stroke-linecap="round"/>
+  <line x1="286" y1="298" x2="362" y2="298" stroke="#8a7965" stroke-width="10" stroke-linecap="round"/>
+  <line x1="286" y1="328" x2="346" y2="328" stroke="#8a7965" stroke-width="10" stroke-linecap="round"/>
+</svg>
