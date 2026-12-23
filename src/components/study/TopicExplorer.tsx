@@ -3,7 +3,7 @@ import { Search, Tag, BookOpen, ArrowRight, Sparkles } from 'lucide-react';
 import type { BibleVersionId, TopicEntry, UiLanguage } from '../../../shared/types';
 import { TOPIC_CATEGORIES, TOPICS, searchTopics } from '../../data/topicsAndRefs';
 import { formatReference } from '../../data/books';
-import { getVersePreview } from '../../data/offlineBible';
+import { getVersePreview, useOfflineBibleReady } from '../../data/offlineBible';
 
 export interface TopicExplorerProps {
   lang: UiLanguage;
@@ -21,6 +21,7 @@ export const TopicExplorer: React.FC<TopicExplorerProps> = ({
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [activeTopicId, setActiveTopicId] = useState<string>(initialTopicId || TOPICS[0].id);
+  useOfflineBibleReady(primaryVersion);
 
   useEffect(() => {
     if (initialTopicId) {
@@ -49,10 +50,10 @@ export const TopicExplorer: React.FC<TopicExplorerProps> = ({
   );
 
   return (
-    <div className="h-full flex flex-col bg-canvas overflow-hidden">
+    <div className="h-full min-h-0 flex flex-col bg-canvas overflow-hidden">
       {/* Header Banner */}
-      <div className="px-5 sm:px-8 py-5 border-b border-border bg-surface">
-        <div className="max-w-6xl mx-auto space-y-4">
+      <div className="px-4 sm:px-8 py-4 sm:py-5 border-b border-border bg-surface shrink-0">
+        <div className="max-w-6xl mx-auto space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[11px] uppercase tracking-[0.18em] text-gold font-semibold flex items-center gap-1.5">
@@ -80,8 +81,8 @@ export const TopicExplorer: React.FC<TopicExplorerProps> = ({
             </div>
           </div>
 
-          {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {/* Category Filter Pills — wraps cleanly so zero pills clip at right edge */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
@@ -115,9 +116,9 @@ export const TopicExplorer: React.FC<TopicExplorerProps> = ({
       </div>
 
       {/* Main Split View: Topics List + Selected Topic Passage Gallery */}
-      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
         {/* Left Topic Directory */}
-        <div className="lg:col-span-5 overflow-y-auto p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-border space-y-2">
+        <div className="lg:col-span-5 lg:min-h-0 lg:overflow-y-auto p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-border space-y-2">
           {filteredTopics.length === 0 ? (
             <div className="text-center py-12 text-sm text-ink-muted">
               {lang === 'ko' ? '일치하는 주제가 없습니다.' : 'No topics match your search.'}
@@ -166,7 +167,7 @@ export const TopicExplorer: React.FC<TopicExplorerProps> = ({
         </div>
 
         {/* Right Topic Detail & Clickable Verse Cards */}
-        <div className="lg:col-span-7 overflow-y-auto p-5 sm:p-7">
+        <div className="lg:col-span-7 lg:min-h-0 lg:overflow-y-auto p-5 sm:p-7 pb-12">
           {activeTopic ? (
             <div className="space-y-5">
               <div className="p-5 rounded-2xl bg-surface border border-border shadow-sm space-y-2">

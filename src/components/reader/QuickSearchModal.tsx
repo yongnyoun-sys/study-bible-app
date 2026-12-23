@@ -13,7 +13,7 @@ import {
 import type { BibleVersionId, SearchResult, UiLanguage } from '../../../shared/types';
 import { api } from '../../lib/api';
 import { formatReference, parseVerseReference } from '../../data/books';
-import { searchOfflineBible } from '../../data/offlineBible';
+import { searchOfflineBible, useOfflineBibleReady } from '../../data/offlineBible';
 import { searchTopics } from '../../data/topicsAndRefs';
 import { searchStrongs } from '../../data/strongs';
 
@@ -49,6 +49,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   const [query, setQuery] = useState('');
   const [liveResults, setLiveResults] = useState<SearchResult[]>([]);
   const [isSearchingLive, setIsSearchingLive] = useState(false);
+  const offlineReady = useOfflineBibleReady(primaryVersion);
 
   // Global Cmd/Ctrl+K shortcut handled here as a fallback if not handled in App, plus Escape to close
   useEffect(() => {
@@ -64,8 +65,9 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
 
   const offlineVerses = useMemo(() => {
     if (!query.trim() || query.trim().length < 2) return [];
+    void offlineReady;
     return searchOfflineBible(query, primaryVersion, 12);
-  }, [query, primaryVersion]);
+  }, [query, primaryVersion, offlineReady]);
 
   const topicHits = useMemo(() => {
     if (!query.trim()) return [];

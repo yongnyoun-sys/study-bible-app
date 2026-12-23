@@ -166,8 +166,8 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
         </div>
 
         {/* Bilingual Place Search + Layer Controls */}
-        <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
-          <div className="relative w-full sm:w-72">
+        <div className="flex items-center gap-2 w-full sm:w-auto min-w-0 justify-end">
+          <div className="relative flex-1 sm:flex-initial sm:w-64 lg:w-72 min-w-0">
             <Search
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
@@ -260,15 +260,15 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
         </div>
       </header>
 
-      {/* Main 3-Column Atlas Workspace */}
+      {/* Main Responsive Atlas Workspace */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
         {/* Left Sidebar: Era Selector (OT / NT) + Route Toggles */}
         <aside
-          className="lg:w-72 xl:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-border flex flex-col overflow-hidden"
+          className="lg:w-56 xl:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-border flex flex-col min-h-0 overflow-hidden"
           style={{ backgroundColor: 'var(--bg-surface)' }}
         >
           {/* Mobile Horizontal Era Strip */}
-          <div className="flex lg:hidden overflow-x-auto gap-1.5 p-2.5 border-b border-border">
+          <div className="flex lg:hidden overflow-x-auto gap-1.5 p-2 border-b border-border">
             {BIBLE_MAP_ERAS.map((era) => {
               const active = era.id === activeEraId;
               return (
@@ -292,7 +292,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
           </div>
 
           {/* Desktop Era List + Route Controls */}
-          <div className="hidden lg:flex flex-col flex-1 overflow-y-auto p-3 space-y-4">
+          <div className="hidden lg:flex flex-col flex-1 min-h-0 overflow-y-auto p-2.5 space-y-3.5">
             {/* Old Testament Eras */}
             <div>
               <div className="px-2 mb-1.5 flex items-center justify-between">
@@ -310,7 +310,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                       key={era.id}
                       type="button"
                       onClick={() => handleSelectEra(era.id)}
-                      className={`w-full text-left px-3 py-2 rounded-lg border transition-all ${
+                      className={`w-full text-left px-2.5 py-2 rounded-lg border transition-all ${
                         active
                           ? 'border-burgundy shadow-sm'
                           : 'border-transparent hover:bg-elevated'
@@ -321,7 +321,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                           : undefined
                       }
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-1.5">
                         <span
                           className={`text-xs font-semibold truncate ${
                             active ? 'text-burgundy' : 'text-ink'
@@ -359,7 +359,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                       key={era.id}
                       type="button"
                       onClick={() => handleSelectEra(era.id)}
-                      className={`w-full text-left px-3 py-2 rounded-lg border transition-all ${
+                      className={`w-full text-left px-2.5 py-2 rounded-lg border transition-all ${
                         active
                           ? 'border-burgundy shadow-sm'
                           : 'border-transparent hover:bg-elevated'
@@ -370,7 +370,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                           : undefined
                       }
                     >
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-1.5">
                         <span
                           className={`text-xs font-semibold truncate ${
                             active ? 'text-burgundy' : 'text-ink'
@@ -428,7 +428,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                         key={route.id}
                         type="button"
                         onClick={() => handleToggleRoute(route.id)}
-                        className={`w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-start gap-2.5 ${
+                        className={`w-full text-left px-2 py-2 rounded-lg border transition-all flex items-start gap-2 ${
                           isOn
                             ? 'border-border-strong'
                             : 'border-border opacity-55 hover:opacity-85'
@@ -438,7 +438,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                         }}
                       >
                         <span
-                          className="mt-1 w-4 h-1.5 rounded-full shrink-0"
+                          className="mt-1 w-3.5 h-1.5 rounded-full shrink-0"
                           style={{
                             backgroundColor: route.color,
                             border: route.dashed ? '1px dashed #fff' : undefined,
@@ -465,7 +465,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
         </aside>
 
         {/* Center Interactive Cartographic Canvas + Quick Location Chips */}
-        <main className="flex-1 flex flex-col min-w-0 min-h-0 p-3 lg:p-4 gap-3 overflow-hidden">
+        <main className="flex-1 flex flex-col min-w-0 min-h-0 p-2.5 lg:p-3.5 gap-2.5 overflow-hidden relative">
           {/* Mobile Route Toggle Chips */}
           {eraRoutes.length > 0 && (
             <div className="flex lg:hidden flex-wrap gap-1.5 shrink-0">
@@ -492,8 +492,8 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
             </div>
           )}
 
-          {/* Main SVG Map Viewport */}
-          <div className="flex-1 min-h-[340px] relative">
+          {/* Main SVG Map Viewport (with slide-over Detail Card on < xl) */}
+          <div className="flex-1 min-h-0 relative overflow-hidden">
             <InteractiveSvgMap
               era={activeEra}
               locations={eraLocations}
@@ -505,14 +505,28 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
               lang={lang}
               onSelectLocation={(loc) => setSelectedLocationId(loc.id)}
             />
+
+            {/* Slide-Over Location Detail Panel on < xl (<1280px) so the SVG map always has generous width */}
+            {selectedLocation && (
+              <div className="xl:hidden absolute top-2 bottom-2 right-2 left-2 sm:left-auto sm:w-80 z-30 flex flex-col min-h-0">
+                <LocationDetailCard
+                  location={selectedLocation}
+                  currentEraId={activeEraId}
+                  lang={lang}
+                  onClose={() => setSelectedLocationId(null)}
+                  onNavigateToVerse={onNavigateToVerse}
+                  onSelectEra={(eraId, locId) => handleSelectEra(eraId, locId)}
+                />
+              </div>
+            )}
           </div>
 
           {/* Bottom Clickable Sites Ribbon for Quick Hopping */}
           <div
-            className="shrink-0 rounded-xl border border-border px-3 py-2 flex items-center gap-2 overflow-x-auto"
+            className="shrink-0 min-w-0 rounded-xl border border-border px-3 py-2 flex items-center gap-2 overflow-x-auto"
             style={{ backgroundColor: 'var(--bg-surface)' }}
           >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gold shrink-0 flex items-center gap-1">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gold shrink-0 flex items-center gap-1 whitespace-nowrap">
               <MapPin size={12} />
               <span>
                 {lang === 'ko'
@@ -528,7 +542,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                     key={loc.id}
                     type="button"
                     onClick={() => setSelectedLocationId(loc.id)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors ${
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0 ${
                       selected
                         ? 'border-burgundy text-white'
                         : 'border-border text-ink-secondary hover:border-gold hover:text-ink'
@@ -547,8 +561,8 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
           </div>
         </main>
 
-        {/* Right Panel: Selected Location Detail Card OR Era Historical Overview */}
-        <div className="lg:w-80 xl:w-96 shrink-0 p-3 lg:p-4 lg:pl-0 max-h-[42vh] lg:max-h-none overflow-hidden">
+        {/* Docked Right Panel on >= xl (>=1280px): Full Height, Zero Cutoff */}
+        <div className="hidden xl:flex xl:flex-col xl:w-80 2xl:w-96 shrink-0 h-full min-h-0 p-3.5 pl-0 overflow-hidden">
           {selectedLocation ? (
             <LocationDetailCard
               location={selectedLocation}
@@ -560,11 +574,11 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
             />
           ) : (
             <aside
-              className="flex flex-col h-full rounded-xl border border-border overflow-hidden shadow-sm"
+              className="flex flex-col h-full min-h-0 rounded-xl border border-border overflow-hidden shadow-sm"
               style={{ backgroundColor: 'var(--bg-surface)' }}
             >
               <div
-                className="px-4 py-3.5 border-b border-border"
+                className="shrink-0 px-4 py-3.5 border-b border-border"
                 style={{ backgroundColor: 'var(--bg-elevated)' }}
               >
                 <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-gold">
@@ -579,7 +593,7 @@ export const BibleAtlasView: React.FC<BibleAtlasViewProps> = ({
                 </p>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
                 <p className="text-sm text-ink-secondary leading-relaxed scripture-text">
                   {lang === 'ko' ? activeEra.descriptionKo : activeEra.description}
                 </p>

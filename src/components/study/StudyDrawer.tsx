@@ -29,7 +29,7 @@ import {
   getAllScholarsCommentaries,
 } from '../../data/commentaries';
 import { getCrossReferencesForChapter } from '../../data/topicsAndRefs';
-import { getVersePreview } from '../../data/offlineBible';
+import { getVersePreview, useOfflineBibleReady } from '../../data/offlineBible';
 import {
   getStrongsEntry,
   getWordStudiesForChapter,
@@ -75,6 +75,9 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
   smartMapSlot,
   onClose,
 }) => {
+  // Subscribe to compressed full-Bible readiness for instant verse previews across all 31,102 verses
+  useOfflineBibleReady(primaryVersion);
+
   // Commentary state
   const [compareAllScholars, setCompareAllScholars] = useState(false);
   const [commentaries, setCommentaries] = useState<CommentaryEntry[]>([]);
@@ -176,19 +179,19 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
   };
 
   const tabs: Array<{ id: StudyDrawerTab; labelEn: string; labelKo: string; icon: React.ReactNode }> = [
-    { id: 'commentary', labelEn: 'Commentary', labelKo: '주석', icon: <GraduationCap size={15} /> },
-    { id: 'crossrefs', labelEn: 'Cross-Refs', labelKo: '관주', icon: <Link2 size={15} /> },
-    { id: 'wordstudy', labelEn: 'Word Study', labelKo: '원어', icon: <Languages size={15} /> },
-    { id: 'notes', labelEn: 'My Notes', labelKo: '노트', icon: <StickyNote size={15} /> },
+    { id: 'commentary', labelEn: 'Comm.', labelKo: '주석', icon: <GraduationCap size={14} /> },
+    { id: 'crossrefs', labelEn: 'Refs', labelKo: '관주', icon: <Link2 size={14} /> },
+    { id: 'wordstudy', labelEn: 'Words', labelKo: '원어', icon: <Languages size={14} /> },
+    { id: 'notes', labelEn: 'Notes', labelKo: '노트', icon: <StickyNote size={14} /> },
   ];
   if (smartMapSlot) {
-    tabs.push({ id: 'map', labelEn: 'Map', labelKo: '지도', icon: <MapPin size={15} /> });
+    tabs.push({ id: 'map', labelEn: 'Map', labelKo: '지도', icon: <MapPin size={14} /> });
   }
 
   return (
-    <aside className="h-full flex flex-col bg-surface border-l border-border">
+    <aside className="h-full min-h-0 flex flex-col bg-surface border-l border-border overflow-hidden">
       {/* Drawer Header */}
-      <div className="px-4 py-3 border-b border-border bg-elevated flex items-center justify-between gap-2">
+      <div className="px-4 py-3 border-b border-border bg-elevated flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-gold">
             {lang === 'ko' ? '스터디 성경 연구 패널' : 'Study Bible Companion'}
@@ -202,7 +205,7 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
+            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition-colors shrink-0"
             aria-label="Close study drawer"
           >
             <X size={16} />
@@ -210,8 +213,12 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
         )}
       </div>
 
-      {/* Tab Bar */}
-      <div className="flex items-center border-b border-border bg-canvas px-2 pt-2 gap-1 overflow-x-auto">
+      {/* Tab Bar — Equal-width grid so all 5 tabs (Commentary/Refs/Words/Notes/Map) are always 100% visible */}
+      <div
+        className={`grid border-b border-border bg-canvas px-1.5 pt-1.5 gap-0.5 shrink-0 ${
+          tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'
+        }`}
+      >
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -219,26 +226,41 @@ export const StudyDrawer: React.FC<StudyDrawerProps> = ({
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded-t-lg border-b-2 whitespace-nowrap transition-colors ${
+              title={
+                tab.id === 'commentary'
+                  ? lang === 'ko' ? '5대 클래식 주석' : 'Classic Commentaries'
+                  : tab.id === 'crossrefs'
+                  ? lang === 'ko' ? '성경 관주 (TSK)' : 'Cross-References (TSK)'
+                  : tab.id === 'wordstudy'
+                  ? lang === 'ko' ? '스트롱 원어 연구' : 'Strong’s Word Study'
+                  : tab.id === 'notes'
+                  ? lang === 'ko' ? '내 묵상 노트' : 'My Verse Notes'
+                  : lang === 'ko' ? '이 장의 성경 지도' : 'Smart Chapter Map'
+              }
+              className={`min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium rounded-t-lg border-b-2 transition-colors relative ${
                 active
                   ? 'border-burgundy text-burgundy bg-surface'
                   : 'border-transparent text-ink-muted hover:text-ink'
               }`}
             >
-              {tab.icon}
-              <span>{lang === 'ko' ? tab.labelKo : tab.labelEn}</span>
-              {tab.id === 'notes' && chapterNotes.length > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] bg-burgundy-soft text-burgundy">
-                  {chapterNotes.length}
-                </span>
-              )}
+              <span className="flex items-center justify-center gap-0.5">
+                {tab.icon}
+                {tab.id === 'notes' && chapterNotes.length > 0 && (
+                  <span className="px-1 rounded-full text-[9px] bg-burgundy-soft text-burgundy font-bold">
+                    {chapterNotes.length}
+                  </span>
+                )}
+              </span>
+              <span className="truncate max-w-full leading-tight">
+                {lang === 'ko' ? tab.labelKo : tab.labelEn}
+              </span>
             </button>
           );
         })}
       </div>
 
       {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto p-4 pb-10 space-y-4">
         {/* ================= COMMENTARY TAB ================= */}
         {activeTab === 'commentary' && (
           <div className="space-y-4">

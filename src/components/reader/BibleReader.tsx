@@ -96,7 +96,9 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
   const [typographyOpen, setTypographyOpen] = useState(false);
   const [paragraphView, setParagraphView] = useState(false);
   const [isParallel, setIsParallel] = useState(parallelMode);
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth >= 1280 && !parallelMode
+  );
   const [drawerTab, setDrawerTab] = useState<StudyDrawerTab>(initialDrawerTab ?? 'commentary');
   const [selectedVerse, setSelectedVerse] = useState<number | null>(focusedVerse ?? null);
   const [pulseVerse, setPulseVerse] = useState<number | null>(null);
@@ -106,6 +108,9 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
   // Sync parallel mode when parent switches between "Bible Reader" and "Parallel Study" nav items
   useEffect(() => {
     setIsParallel(parallelMode);
+    if (parallelMode && typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setDrawerOpen(false);
+    }
   }, [parallelMode]);
 
   useEffect(() => {
@@ -288,11 +293,18 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
     onUpdateSettings({ parallelVersions: next });
   };
 
+  const enterParallel = () => {
+    setIsParallel(true);
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setDrawerOpen(false);
+    }
+  };
+
   const addParallelColumn = () => {
     if (activeColumns.length >= 4) return;
     const candidates: BibleVersionId[] = ['KRV', 'KJV', 'ESV', 'NIV', 'NKRV', 'RNKSV', 'WEB'];
     const pick = candidates.find((c) => !activeColumns.includes(c)) ?? 'KJV';
-    setIsParallel(true);
+    enterParallel();
     onUpdateSettings({ parallelVersions: [...activeColumns, pick] });
   };
 
@@ -306,7 +318,7 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
   };
 
   const applyEnKoPreset = () => {
-    setIsParallel(true);
+    enterParallel();
     onUpdateSettings({ parallelVersions: ['NKJV', 'KRV'] });
   };
 
@@ -314,28 +326,28 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
     const src = primaryData?.source ?? 'fallback';
     if (src === 'live') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800 border border-emerald-200">
-          <Wifi size={11} /> {lang === 'ko' ? '실시간 API' : 'Live API'}
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap shrink-0">
+          <Wifi size={11} className="shrink-0" /> {lang === 'ko' ? '실시간 API' : 'Live API'}
         </span>
       );
     }
     if (src === 'cache') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-sky-100 text-sky-800 border border-sky-200">
-          <Database size={11} /> {lang === 'ko' ? '캐시됨' : 'Cached'}
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap shrink-0">
+          <Database size={11} className="shrink-0" /> {lang === 'ko' ? '캐시됨' : 'Cached'}
         </span>
       );
     }
     if (src === 'custom') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-purple-100 text-purple-800 border border-purple-200">
-          <Database size={11} /> {lang === 'ko' ? '사용자 역본' : 'Custom'}
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-purple-100 text-purple-800 border border-purple-200 whitespace-nowrap shrink-0">
+          <Database size={11} className="shrink-0" /> {lang === 'ko' ? '사용자 역본' : 'Custom'}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] bg-gold-soft text-gold border border-gold/40">
-        <BookOpen size={11} /> {lang === 'ko' ? '오프라인 스터디 본문' : 'Offline Study Edition'}
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-gold-soft text-gold border border-gold/40 whitespace-nowrap shrink-0">
+        <BookOpen size={11} className="shrink-0" /> {lang === 'ko' ? '전체 66권 오프라인 성경' : 'Offline Full Bible'}
       </span>
     );
   };
@@ -401,7 +413,10 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
           {/* Parallel Mode Toggle */}
           <button
             type="button"
-            onClick={() => setIsParallel((v) => !v)}
+            onClick={() => {
+              if (isParallel) setIsParallel(false);
+              else enterParallel();
+            }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
               isParallel
                 ? 'bg-burgundy text-white border-burgundy'
@@ -583,7 +598,7 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
       {/* ================= MAIN SPLIT: READING PANE + STUDY DRAWER ================= */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* Reading Canvas */}
-        <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6">
+        <div className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 pt-6 pb-14">
           <div className={isParallel ? 'max-w-6xl mx-auto' : 'max-w-3xl mx-auto'}>
             {/* Ornate Chapter Header */}
             <header className="text-center mb-6 space-y-2">
@@ -675,7 +690,7 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
                                   setDrawerTab('notes');
                                   setDrawerOpen(true);
                                 }}
-                                onCompareVersions={() => setIsParallel(true)}
+                                onCompareVersions={enterParallel}
                                 onOpenCommentary={() => {
                                   setDrawerTab('commentary');
                                   setDrawerOpen(true);
@@ -808,7 +823,7 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
                                   setDrawerTab('notes');
                                   setDrawerOpen(true);
                                 }}
-                                onCompareVersions={() => setIsParallel(true)}
+                                onCompareVersions={enterParallel}
                                 onOpenCommentary={() => {
                                   setDrawerTab('commentary');
                                   setDrawerOpen(true);
@@ -829,12 +844,13 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
               </div>
             ) : (
               /* ================= PARALLEL MULTI-VERSION ALIGNED VIEW ================= */
-              <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-hidden">
+              <div className="bg-surface rounded-2xl border border-border shadow-sm overflow-x-auto">
+                <div style={{ minWidth: `${activeColumns.length * 240}px` }}>
                 {/* Column Headers */}
                 <div
                   className="grid border-b border-border bg-elevated sticky top-0 z-10"
                   style={{
-                    gridTemplateColumns: `repeat(${activeColumns.length}, minmax(0, 1fr))`,
+                    gridTemplateColumns: `repeat(${activeColumns.length}, minmax(240px, 1fr))`,
                   }}
                 >
                   {activeColumns.map((ver, idx) => (
@@ -891,7 +907,7 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
                             isSelected ? 'bg-gold-soft/35' : ''
                           }`}
                           style={{
-                            gridTemplateColumns: `repeat(${activeColumns.length}, minmax(0, 1fr))`,
+                            gridTemplateColumns: `repeat(${activeColumns.length}, minmax(240px, 1fr))`,
                           }}
                         >
                           {activeColumns.map((ver, colIdx) => {
@@ -956,6 +972,7 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
                     );
                   })}
                 </div>
+                </div>
               </div>
             )}
 
@@ -1008,14 +1025,14 @@ export const BibleReader: React.FC<BibleReaderProps> = ({
           </div>
         </div>
 
-        {/* Right-Hand Study Drawer (Desktop side panel + Mobile overlay) */}
+        {/* Right-Hand Study Drawer (Docked at xl >=1280px, clean slide-over below 1280px) */}
         {drawerOpen && (
           <>
             <div
-              className="lg:hidden fixed inset-0 z-30 bg-black/40"
+              className="xl:hidden fixed inset-0 z-30 bg-black/40"
               onClick={() => setDrawerOpen(false)}
             />
-            <div className="fixed lg:static right-0 top-0 bottom-0 z-40 w-[90vw] max-w-sm lg:w-96 xl:w-[410px] shrink-0 h-full shadow-2xl lg:shadow-none">
+            <div className="fixed xl:static right-0 top-0 bottom-0 z-40 w-[90vw] max-w-sm xl:w-[370px] 2xl:w-[410px] shrink-0 h-full min-h-0 shadow-2xl xl:shadow-none">
               <StudyDrawer
                 bookId={bookId}
                 chapter={chapter}

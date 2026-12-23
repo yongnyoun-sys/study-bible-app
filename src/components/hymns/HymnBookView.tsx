@@ -5,16 +5,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  ExternalLink,
   FileText,
   Hash,
   Heart,
   Info,
   ListMusic,
-  Minus,
   Music,
   PenLine,
   Play,
-  Plus,
   Search,
   Sparkles,
   Upload,
@@ -91,7 +90,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
       const found = getHymnByNumber(initialHymnNumber);
       if (found) return found.number;
     }
-    return 305; // Amazing Grace (나 같은 죄인 살리신) as welcoming default
+    return 1; // #1 만복의 근원 하나님 (Doxology — Full Melody, Lyrics & Staff)
   });
 
   useEffect(() => {
@@ -126,7 +125,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   const [timbre, setTimbre] = useState<HymnTimbre>('piano');
   const [tempoScale, setTempoScale] = useState<number>(1.0);
   const [transpose, setTranspose] = useState<number>(0);
-  const [volume, setVolume] = useState<number>(0.72);
+  const [volume, setVolume] = useState<number>(0.85);
   const [loop, setLoop] = useState<boolean>(false);
   const [accompaniment, setAccompaniment] = useState<boolean>(true);
   const [playerSnap, setPlayerSnap] = useState<HymnPlayerSnapshot>({
@@ -165,12 +164,10 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     );
   }, [query, activeCategory, onlyFavorites, favoritesSet, activeRange, onlyFullAudio, customOverlays]);
 
-  // Reset pagination chunk when filters change
   useEffect(() => {
     setVisibleLimit(INITIAL_VISIBLE_LIMIT);
   }, [query, activeRangeId, activeCategory, onlyFavorites, onlyFullAudio]);
 
-  // Close inline lyrics editor when switching hymn
   useEffect(() => {
     setIsEditingLyrics(false);
   }, [selectedNumber]);
@@ -211,7 +208,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     };
   }, []);
 
-  // Load melody whenever hymn changes
+  // Load melody/accompaniment whenever hymn changes (ALL 645 hymns have playable notes!)
   useEffect(() => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -220,7 +217,6 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     engine.load(selectedHymn.melody, selectedHymn.tempo);
   }, [selectedHymn.number, selectedHymn.melody, selectedHymn.tempo]);
 
-  // Sync audio parameters to engine
   useEffect(() => {
     engineRef.current?.setTimbre(timbre);
   }, [timbre]);
@@ -283,7 +279,6 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
     }
   };
 
-  // Sequential #N-1 / #N+1 stepping across 1..645 (or filtered audio/favorites when filtered)
   const handleStepSequential = (dir: -1 | 1) => {
     const nextNum = selectedHymn.number + dir;
     if (nextNum >= 1 && nextNum <= HYMNS.length) {
@@ -341,9 +336,13 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   const selectedCategory = HYMN_CATEGORIES.find((c) => c.id === selectedHymn.categoryId);
   const selectedSubsection = getHymnSubsectionLabel(selectedHymn.number, lang);
   const isFav = favoritesSet.has(selectedHymn.number);
-  const hymnHasAudio = hasFullAudio(selectedHymn);
+  const hymnIsFullScore = hasFullAudio(selectedHymn);
   const hymnHasLyrics = selectedHymn.verses.length > 0 || Boolean(selectedHymn.chorus);
   const customOverlayCount = Object.keys(customOverlays).length;
+
+  const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    `새찬송가 ${selectedHymn.number}장 ${selectedHymn.titleKo}`
+  )}`;
 
   const keypadPreview = useMemo(() => {
     if (!keypadInput) return null;
@@ -355,7 +354,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
   return (
     <div className="flex flex-col lg:flex-row h-full min-h-0 bg-canvas text-ink overflow-hidden">
       {/* Mobile Header Bar to toggle directory */}
-      <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-surface">
+      <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-surface shrink-0">
         <button
           type="button"
           onClick={() => setMobileShowList((v) => !v)}
@@ -391,27 +390,27 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
         </div>
       </div>
 
-      {/* LEFT SIDEBAR: Complete 1-645 Hymn Directory */}
+      {/* LEFT SIDEBAR: Slimmer 1-645 Hymn Directory (lg:w-72 xl:w-80) */}
       <aside
         className={`${
           mobileShowList ? 'flex' : 'hidden'
-        } lg:flex flex-col w-full lg:w-80 xl:w-96 shrink-0 border-r border-border bg-surface/95 min-h-0`}
+        } lg:flex flex-col w-full lg:w-72 xl:w-80 shrink-0 border-r border-border bg-surface/95 min-h-0`}
       >
         {/* Directory Title & Quick Actions */}
-        <div className="p-3.5 border-b border-border space-y-2.5 bg-elevated/40">
+        <div className="p-3 border-b border-border space-y-2.5 bg-elevated/40 shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-burgundy text-white flex items-center justify-center shadow-sm shrink-0">
-                <Music size={17} />
+                <Music size={16} />
               </div>
               <div className="min-w-0">
-                <h2 className="font-serif font-bold text-base sm:text-lg leading-tight text-ink truncate">
+                <h2 className="font-serif font-bold text-base leading-tight text-ink truncate">
                   {t('hymns.title', lang)}
                 </h2>
                 <p className="text-[11px] text-ink-muted truncate">
                   {lang === 'ko'
-                    ? `21세기 새찬송가 전곡 1–645장 · 반주 ${FULL_AUDIO_HYMN_COUNT}곡`
-                    : `Complete #1–#645 · ${FULL_AUDIO_HYMN_COUNT} Full Audio Classics`}
+                    ? `전곡 1–645장 · 악보 ${FULL_AUDIO_HYMN_COUNT}곡`
+                    : `#1–#645 · ${FULL_AUDIO_HYMN_COUNT} Full Melodies`}
                 </p>
               </div>
             </div>
@@ -459,13 +458,13 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleKeypadSubmit();
                   }}
-                  placeholder={lang === 'ko' ? '1~645 번호 입력 (예: 305)' : 'Enter #1–645 (e.g. 305)'}
-                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-border bg-canvas text-sm font-mono font-semibold text-ink outline-none focus:border-burgundy"
+                  placeholder={lang === 'ko' ? '1~645 번호 (예: 305)' : '#1–645 (e.g. 305)'}
+                  className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-border bg-canvas text-sm font-mono font-semibold text-ink outline-none focus:border-burgundy"
                 />
                 <button
                   type="button"
                   onClick={() => handleKeypadSubmit()}
-                  className="px-3 py-1.5 rounded-lg bg-burgundy hover:bg-burgundy-hover text-white text-xs font-semibold"
+                  className="px-3 py-1.5 rounded-lg bg-burgundy hover:bg-burgundy-hover text-white text-xs font-semibold shrink-0"
                 >
                   {lang === 'ko' ? '열기' : 'Go'}
                 </button>
@@ -490,7 +489,6 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                 <p className="text-[11px] text-burgundy font-medium">{keypadError}</p>
               )}
 
-              {/* 0-9 Tactile Hymnal Keypad */}
               <div className="grid grid-cols-5 gap-1.5">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => (
                   <button
@@ -507,12 +505,11 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                 ))}
               </div>
 
-              {/* Popular Quick Picks including 1 & 645 */}
               <div className="flex flex-wrap items-center gap-1 pt-1 border-t border-border/70">
                 <span className="text-[10px] text-ink-muted mr-1">
                   {lang === 'ko' ? '바로가기:' : 'Quick:'}
                 </span>
-                {[1, 8, 79, 109, 115, 288, 305, 369, 413, 563, 585, 645].map((num) => (
+                {[1, 8, 28, 79, 109, 115, 288, 305, 369, 413, 563, 585, 645].map((num) => (
                   <button
                     key={num}
                     type="button"
@@ -549,7 +546,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('hymns.searchPlaceholder', lang)}
-              className="w-full pl-9 pr-8 py-2 rounded-lg border border-border bg-surface text-sm text-ink placeholder:text-ink-muted outline-none focus:border-burgundy transition-colors"
+              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-border bg-surface text-sm text-ink placeholder:text-ink-muted outline-none focus:border-burgundy transition-colors"
             />
             {query && (
               <button
@@ -571,7 +568,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   key={r.id}
                   type="button"
                   onClick={() => setActiveRangeId(r.id)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors ${
+                  className={`px-1.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors ${
                     active
                       ? 'bg-burgundy text-white shadow-sm'
                       : 'bg-surface border border-border text-ink-secondary hover:bg-subtle'
@@ -583,12 +580,12 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             })}
           </div>
 
-          {/* Quick Filters: Full Audio & Sheet Music, Favorites, Section Dropdown */}
+          {/* Quick Filters: Full Melody & Lyrics, Favorites, Section Dropdown */}
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setOnlyFullAudio((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold transition-colors ${
                 onlyFullAudio
                   ? 'bg-burgundy text-white shadow-sm'
                   : 'bg-gold-soft/70 border border-gold/50 text-burgundy hover:bg-gold-soft'
@@ -597,15 +594,15 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               <span>♪</span>
               <span>
                 {lang === 'ko'
-                  ? `악보·반주 (${FULL_AUDIO_HYMN_COUNT})`
-                  : `Full Audio & Sheet (${FULL_AUDIO_HYMN_COUNT})`}
+                  ? `전체 멜로디 (${FULL_AUDIO_HYMN_COUNT})`
+                  : `Full Melody (${FULL_AUDIO_HYMN_COUNT})`}
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setOnlyFavorites((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition-colors ${
                 onlyFavorites
                   ? 'bg-gold text-white shadow-sm'
                   : 'bg-surface border border-border text-ink-secondary hover:bg-subtle'
@@ -613,7 +610,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             >
               <Heart size={11} fill={onlyFavorites ? 'currentColor' : 'none'} />
               <span>
-                {lang === 'ko' ? '즐겨찾기' : 'Favorites'} ({favoritesList.length})
+                {lang === 'ko' ? '즐겨찾기' : 'Favs'} ({favoritesList.length})
               </span>
             </button>
 
@@ -621,7 +618,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               value={activeCategory}
               onChange={(e) => setActiveCategory(e.target.value)}
               aria-label={lang === 'ko' ? '찬송가 부문 선택' : 'Filter by official section'}
-              className="flex-1 min-w-[120px] px-2 py-1 rounded-lg border border-border bg-surface text-[11px] font-medium text-ink outline-none focus:border-burgundy"
+              className="w-full px-2 py-1 rounded-lg border border-border bg-surface text-[11px] font-medium text-ink outline-none focus:border-burgundy"
             >
               <option value="all">
                 {lang === 'ko' ? '전체 부문 (1–645장)' : 'All Sections (1–645)'}
@@ -636,12 +633,11 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             </select>
           </div>
 
-          {/* Match count bar */}
-          <div className="flex items-center justify-between text-[11px] text-ink-muted pt-0.5">
+          <div className="flex items-center justify-between text-[11px] text-ink-muted">
             <span>
               {lang === 'ko'
                 ? `${filteredHymns.length}곡 표시 중`
-                : `Showing ${filteredHymns.length} of ${HYMNS.length} hymns`}
+                : `Showing ${filteredHymns.length} of ${HYMNS.length}`}
             </span>
             {(query || activeRangeId !== 'all' || activeCategory !== 'all' || onlyFavorites || onlyFullAudio) && (
               <button
@@ -655,14 +651,14 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                 }}
                 className="text-burgundy font-medium hover:underline"
               >
-                {lang === 'ko' ? '필터 초기화' : 'Reset'}
+                {lang === 'ko' ? '초기화' : 'Reset'}
               </button>
             )}
           </div>
         </div>
 
         {/* Scrollable 1–645 Hymn List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-border/70">
+        <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-border/70">
           {filteredHymns.length === 0 ? (
             <div className="p-8 text-center space-y-2">
               <Music size={28} className="mx-auto text-ink-muted opacity-50" />
@@ -690,7 +686,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               {displayedHymns.map((h) => {
                 const isSelected = h.number === selectedHymn.number;
                 const hFav = favoritesSet.has(h.number);
-                const hAudio = hasFullAudio(h);
+                const hFull = hasFullAudio(h);
                 const hCustom = Boolean(customOverlays[h.number]);
                 return (
                   <div
@@ -705,7 +701,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   >
                     {/* Number Badge */}
                     <div
-                      className={`shrink-0 w-11 pt-0.5 text-center rounded-lg border py-1 ${
+                      className={`shrink-0 w-10 pt-0.5 text-center rounded-lg border py-1 ${
                         isSelected
                           ? 'bg-burgundy text-white border-burgundy'
                           : 'bg-elevated text-burgundy border-border'
@@ -725,18 +721,25 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                       )}
                     </div>
 
-                    {/* Titles & Badges */}
+                    {/* Titles & Audio Type Badges */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-serif font-semibold text-[14.5px] leading-snug text-ink truncate">
+                      <div className="flex items-center gap-1">
+                        <span className="font-serif font-semibold text-[14px] leading-snug text-ink truncate">
                           {h.titleKo}
                         </span>
-                        {hAudio && (
+                        {hFull ? (
                           <span
                             className="shrink-0 inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-gold-soft text-burgundy text-[10px] font-bold leading-none"
-                            title={lang === 'ko' ? '피아노/오르간 반주 및 악보 포함' : 'Full Audio & Sheet Music'}
+                            title={lang === 'ko' ? '전체 멜로디·악보·가사' : 'Full Melody, Staff & Lyrics'}
                           >
                             ♪
+                          </span>
+                        ) : (
+                          <span
+                            className="shrink-0 inline-flex items-center justify-center px-1 py-0.5 rounded bg-elevated text-ink-muted text-[9px] leading-none"
+                            title={lang === 'ko' ? '피아노/오르간 코드 반주' : 'Piano/Organ Chord Accompaniment'}
+                          >
+                            ♫
                           </span>
                         )}
                         {hCustom && (
@@ -748,7 +751,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-ink-secondary truncate mt-0.5">
+                      <div className="text-[11px] text-ink-secondary truncate mt-0.5">
                         {h.titleEn}
                       </div>
                     </div>
@@ -780,22 +783,22 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                       ? `${displayedHymns.length} / ${filteredHymns.length}곡 표시됨`
                       : `Showing ${displayedHymns.length} of ${filteredHymns.length} hymns`}
                   </p>
-                  <div className="flex items-center justify-center gap-2">
+                  <div className="flex flex-wrap items-center justify-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setVisibleLimit((n) => n + 150)}
-                      className="px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-subtle text-xs font-medium text-ink"
+                      className="px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-subtle text-xs font-medium text-ink"
                     >
                       {lang === 'ko' ? '150곡 더 보기' : 'Load 150 More'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setVisibleLimit(HYMNS.length)}
-                      className="px-3 py-1.5 rounded-lg bg-burgundy-soft text-burgundy hover:bg-burgundy hover:text-white text-xs font-medium transition-colors"
+                      className="px-2.5 py-1.5 rounded-lg bg-burgundy-soft text-burgundy hover:bg-burgundy hover:text-white text-xs font-medium transition-colors"
                     >
                       {lang === 'ko'
-                        ? `전체 ${filteredHymns.length}곡 보기`
-                        : `Show All ${filteredHymns.length}`}
+                        ? `전체 ${filteredHymns.length}곡`
+                        : `All ${filteredHymns.length}`}
                     </button>
                   </div>
                 </div>
@@ -809,11 +812,11 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
       <main
         className={`${
           mobileShowList ? 'hidden lg:block' : 'block'
-        } flex-1 min-w-0 overflow-y-auto`}
+        } flex-1 min-w-0 min-h-0 overflow-y-auto`}
       >
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
-          {/* Hymnal Page Masthead Card */}
-          <header className="rounded-2xl border border-border-strong/70 bg-surface p-5 sm:p-6 shadow-parchment relative overflow-hidden">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-7 py-5 pb-14 space-y-5">
+          {/* Hymnal Page Masthead Card — Stacked cleanly so title NEVER crushes at 1024px / 1280px! */}
+          <header className="rounded-2xl border border-border-strong/70 bg-surface p-4 sm:p-6 shadow-parchment relative overflow-hidden space-y-4">
             {/* Subtle cloth-bound gold trim line along top */}
             <div
               className="absolute inset-x-0 top-0 h-1 opacity-85"
@@ -823,56 +826,60 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               }}
             />
 
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              {/* Number Emblem & Titles */}
-              <div className="flex items-start gap-4 min-w-0 flex-1">
-                <div className="shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-gold/70 bg-burgundy text-white flex flex-col items-center justify-center shadow-md">
-                  <span className="text-[10px] uppercase tracking-widest opacity-80">
-                    {lang === 'ko' ? '새찬송가' : 'HYMN'}
+            {/* Row 1: Full-width Number Emblem + Titles & Metadata */}
+            <div className="flex items-start gap-3.5 sm:gap-4 w-full min-w-0">
+              <div className="shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 border-gold/70 bg-burgundy text-white flex flex-col items-center justify-center shadow-md">
+                <span className="text-[10px] uppercase tracking-widest opacity-80">
+                  {lang === 'ko' ? '새찬송가' : 'HYMN'}
+                </span>
+                <span className="font-serif font-bold text-2xl sm:text-3xl leading-none mt-0.5">
+                  {selectedHymn.number}
+                </span>
+                {selectedHymn.oldNumber !== undefined && (
+                  <span className="text-[10px] opacity-80 mt-0.5">
+                    {lang === 'ko' ? `통일 ${selectedHymn.oldNumber}` : `Old #${selectedHymn.oldNumber}`}
                   </span>
-                  <span className="font-serif font-bold text-2xl sm:text-3xl leading-none mt-0.5">
-                    {selectedHymn.number}
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedCategory && (
+                    <span className="px-2 py-0.5 rounded-full bg-gold-soft text-burgundy text-[11px] font-semibold">
+                      {lang === 'ko'
+                        ? `${selectedCategory.nameKo} · ${selectedSubsection}`
+                        : `${selectedCategory.name} · ${selectedSubsection}`}
+                    </span>
+                  )}
+                  <span className="px-2 py-0.5 rounded-full bg-elevated border border-border font-mono text-[11px] text-ink-secondary">
+                    {transposeKeySignature(selectedHymn.keySignature, transpose)} · {selectedHymn.timeSignature}
                   </span>
-                  {selectedHymn.oldNumber !== undefined && (
-                    <span className="text-[10px] opacity-80 mt-0.5">
-                      {lang === 'ko' ? `통일 ${selectedHymn.oldNumber}` : `Old #${selectedHymn.oldNumber}`}
+                  {hymnIsFullScore ? (
+                    <span className="px-2 py-0.5 rounded-full bg-burgundy-soft text-burgundy text-[11px] font-semibold">
+                      ♪ {lang === 'ko' ? '전체 악보·가사' : 'Full Melody & Lyrics'}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full bg-elevated border border-gold/50 text-ink-secondary text-[11px] font-medium">
+                      ♫ {lang === 'ko' ? '피아노·오르간 코드 반주' : 'Chord Accompaniment'}
+                    </span>
+                  )}
+                  {selectedOverlay && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
+                      {lang === 'ko' ? '개인 가사 저장됨' : 'Custom Lyrics'}
                     </span>
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {selectedCategory && (
-                      <span className="px-2 py-0.5 rounded-full bg-gold-soft text-burgundy text-[11px] font-semibold">
-                        {lang === 'ko'
-                          ? `${selectedCategory.nameKo} · ${selectedSubsection}`
-                          : `${selectedCategory.name} · ${selectedSubsection}`}
-                      </span>
-                    )}
-                    <span className="px-2 py-0.5 rounded-full bg-elevated border border-border font-mono text-[11px] text-ink-secondary">
-                      {transposeKeySignature(selectedHymn.keySignature, transpose)} · {selectedHymn.timeSignature}
-                    </span>
-                    {hymnHasAudio && (
-                      <span className="px-2 py-0.5 rounded-full bg-burgundy-soft text-burgundy text-[11px] font-semibold">
-                        ♪ {lang === 'ko' ? '악보·반주' : 'Full Audio'}
-                      </span>
-                    )}
-                    {selectedOverlay && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
-                        {lang === 'ko' ? '개인 가사 저장됨' : 'Custom Lyrics'}
-                      </span>
-                    )}
-                  </div>
+                <h1 className="font-serif font-bold text-xl sm:text-2xl lg:text-3xl text-ink leading-snug break-words">
+                  {selectedHymn.titleKo}
+                </h1>
+                <p className="font-serif italic text-sm sm:text-base lg:text-lg text-ink-secondary leading-snug break-words">
+                  {selectedHymn.titleEn}
+                </p>
 
-                  <h1 className="font-serif font-bold text-2xl sm:text-3xl text-ink leading-tight">
-                    {selectedHymn.titleKo}
-                  </h1>
-                  <p className="font-serif italic text-base sm:text-lg text-ink-secondary">
-                    {selectedHymn.titleEn}
-                  </p>
-
-                  {/* Composer / Lyricist / Tune / Year */}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-ink-muted">
+                {/* Composer / Lyricist / Tune / Year */}
+                {(selectedHymn.tuneName || selectedHymn.lyricist || selectedHymn.composer || selectedHymn.year) && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs text-ink-muted">
                     {selectedHymn.tuneName && (
                       <span className="font-mono uppercase tracking-wide text-[11px] text-ink-secondary">
                         {selectedHymn.tuneName}
@@ -902,11 +909,13 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                       <span className="font-mono">{selectedHymn.year}</span>
                     )}
                   </div>
-                </div>
+                )}
               </div>
+            </div>
 
-              {/* Action Buttons: Favorite, Edit Lyrics, Copy, Sequential Prev/Next (#N-1 / #N+1) */}
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {/* Row 2: Dedicated Action & Sequential Prev/Next Toolbar (flex-wrap, zero clipping!) */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/70">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => handleToggleFavorite(selectedHymn.number)}
@@ -917,8 +926,8 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   }`}
                   title={lang === 'ko' ? '즐겨찾기 추가/해제' : 'Toggle Favorite'}
                 >
-                  <Heart size={14} fill={isFav ? 'currentColor' : 'none'} />
-                  <span className="hidden sm:inline">
+                  <Heart size={13} fill={isFav ? 'currentColor' : 'none'} />
+                  <span>
                     {isFav
                       ? lang === 'ko'
                         ? '저장됨'
@@ -940,9 +949,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   title={lang === 'ko' ? '가사·코드 입력/편집' : 'Add / Edit Lyrics & Chords'}
                 >
                   <PenLine size={13} />
-                  <span className="hidden sm:inline">
-                    {lang === 'ko' ? '가사 편집' : 'Edit'}
-                  </span>
+                  <span>{lang === 'ko' ? '가사·코드 편집' : 'Edit Lyrics'}</span>
                 </button>
 
                 <button
@@ -951,51 +958,48 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border bg-elevated hover:bg-subtle text-xs font-medium text-ink-secondary transition-colors"
                   title={lang === 'ko' ? '복사' : 'Copy'}
                 >
-                  {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                  {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
+                  <span>{copied ? t('reader.copied', lang) : lang === 'ko' ? '복사' : 'Copy'}</span>
                 </button>
+              </div>
 
-                {/* Sequential #N-1 / #N+1 Navigation across 1..645 */}
-                <div className="inline-flex items-center rounded-lg border border-border bg-elevated overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => handleStepSequential(-1)}
-                    className="inline-flex items-center gap-0.5 px-2 py-1.5 hover:bg-subtle text-xs font-mono text-ink-secondary"
-                    title={
-                      lang === 'ko'
-                        ? `이전 장 (#${selectedHymn.number > 1 ? selectedHymn.number - 1 : 645})`
-                        : `Previous (#${selectedHymn.number > 1 ? selectedHymn.number - 1 : 645})`
-                    }
-                  >
-                    <ChevronLeft size={14} />
-                    <span className="hidden sm:inline">
-                      #{selectedHymn.number > 1 ? selectedHymn.number - 1 : 645}
-                    </span>
-                  </button>
-                  <span className="px-2 py-1.5 text-[11px] font-mono font-bold text-burgundy border-x border-border bg-surface">
-                    {selectedHymn.number}/{HYMNS.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleStepSequential(1)}
-                    className="inline-flex items-center gap-0.5 px-2 py-1.5 hover:bg-subtle text-xs font-mono text-ink-secondary"
-                    title={
-                      lang === 'ko'
-                        ? `다음 장 (#${selectedHymn.number < 645 ? selectedHymn.number + 1 : 1})`
-                        : `Next (#${selectedHymn.number < 645 ? selectedHymn.number + 1 : 1})`
-                    }
-                  >
-                    <span className="hidden sm:inline">
-                      #{selectedHymn.number < 645 ? selectedHymn.number + 1 : 1}
-                    </span>
-                    <ChevronRight size={14} />
-                  </button>
-                </div>
+              {/* Sequential #N-1 / #N+1 Navigation across 1..645 */}
+              <div className="inline-flex items-center rounded-lg border border-border bg-elevated overflow-hidden shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleStepSequential(-1)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 hover:bg-subtle text-xs font-mono text-ink-secondary whitespace-nowrap"
+                  title={
+                    lang === 'ko'
+                      ? `이전 장 (#${selectedHymn.number > 1 ? selectedHymn.number - 1 : 645})`
+                      : `Previous (#${selectedHymn.number > 1 ? selectedHymn.number - 1 : 645})`
+                  }
+                >
+                  <ChevronLeft size={14} />
+                  <span>#{selectedHymn.number > 1 ? selectedHymn.number - 1 : 645}</span>
+                </button>
+                <span className="px-2.5 py-1.5 text-[11px] font-mono font-bold text-burgundy border-x border-border bg-surface whitespace-nowrap">
+                  {selectedHymn.number}/{HYMNS.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleStepSequential(1)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 hover:bg-subtle text-xs font-mono text-ink-secondary whitespace-nowrap"
+                  title={
+                    lang === 'ko'
+                      ? `다음 장 (#${selectedHymn.number < 645 ? selectedHymn.number + 1 : 1})`
+                      : `Next (#${selectedHymn.number < 645 ? selectedHymn.number + 1 : 1})`
+                  }
+                >
+                  <span>#{selectedHymn.number < 645 ? selectedHymn.number + 1 : 1}</span>
+                  <ChevronRight size={14} />
+                </button>
               </div>
             </div>
 
-            {/* Related Scripture Chips */}
+            {/* Row 3: Related Scripture Chips */}
             {selectedHymn.scriptureRefs.length > 0 && (
-              <div className="mt-4 pt-3.5 border-t border-border/80 flex flex-wrap items-center gap-2">
+              <div className="pt-3 border-t border-border/70 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
                   <BookOpen size={13} className="text-gold" />
                   <span>{t('hymns.relatedScripture', lang)}:</span>
@@ -1032,137 +1036,115 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
             />
           )}
 
-          {/* Interactive Synthesizer Player (when melody is present) */}
-          {hymnHasAudio && (
-            <HymnPlayer
-              hymn={selectedHymn}
-              lang={lang}
-              snapshot={playerSnap}
-              timbre={timbre}
-              tempoScale={tempoScale}
-              transpose={transpose}
-              volume={volume}
-              loop={loop}
-              accompaniment={accompaniment}
-              onPlay={() => engineRef.current?.play()}
-              onPause={() => engineRef.current?.pause()}
-              onStop={() => engineRef.current?.stop()}
-              onSeek={(idx) => engineRef.current?.seek(idx)}
-              onTimbreChange={setTimbre}
-              onTempoScaleChange={setTempoScale}
-              onTransposeChange={setTranspose}
-              onVolumeChange={setVolume}
-              onLoopToggle={() => setLoop((v) => !v)}
-              onAccompanimentToggle={() => setAccompaniment((v) => !v)}
-            />
-          )}
-
-          {/* Compact Transpose Bar for Custom-Lyrics Hymns without Audio */}
-          {!hymnHasAudio && hymnHasLyrics && (
-            <div className="rounded-xl border border-border bg-elevated/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-ink-secondary">
-                {lang === 'ko' ? '개인 저장된 찬송가 가사 및 코드' : 'Saved Personal Lyrics & Chords'}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-ink-muted">{t('hymns.transpose', lang)}:</span>
-                <div className="inline-flex items-center rounded-md border border-border bg-surface overflow-hidden">
-                  <button
-                    type="button"
-                    onClick={() => setTranspose((v) => Math.max(-5, v - 1))}
-                    disabled={transpose <= -5}
-                    className="px-2 py-1 hover:bg-elevated disabled:opacity-35"
-                  >
-                    <Minus size={12} />
-                  </button>
-                  <span className="px-2.5 py-1 font-mono font-semibold text-ink border-x border-border">
-                    {transposeKeySignature(selectedHymn.keySignature, transpose)}
-                    {transpose !== 0 && (
-                      <span className="text-burgundy ml-1">
-                        ({transpose > 0 ? `+${transpose}` : transpose})
-                      </span>
-                    )}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTranspose((v) => Math.min(5, v + 1))}
-                    disabled={transpose >= 5}
-                    className="px-2 py-1 hover:bg-elevated disabled:opacity-35"
-                  >
-                    <Plus size={12} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Interactive Web Audio Synthesizer Player — ALWAYS rendered for ALL 645 hymns! */}
+          <HymnPlayer
+            hymn={selectedHymn}
+            lang={lang}
+            isFullScore={hymnIsFullScore}
+            snapshot={playerSnap}
+            timbre={timbre}
+            tempoScale={tempoScale}
+            transpose={transpose}
+            volume={volume}
+            loop={loop}
+            accompaniment={accompaniment}
+            onPlay={() => engineRef.current?.play()}
+            onPause={() => engineRef.current?.pause()}
+            onStop={() => engineRef.current?.stop()}
+            onSeek={(idx) => engineRef.current?.seek(idx)}
+            onTestSound={() => engineRef.current?.playTestChord(selectedHymn.keySignature)}
+            onTimbreChange={setTimbre}
+            onTempoScaleChange={setTempoScale}
+            onTransposeChange={setTranspose}
+            onVolumeChange={setVolume}
+            onLoopToggle={() => setLoop((v) => !v)}
+            onAccompanimentToggle={() => setAccompaniment((v) => !v)}
+          />
 
           {/* Ornate Hymnal Divider */}
           <div className="ornate-divider text-xs font-serif tracking-widest uppercase">
             <Sparkles size={13} />
             <span>
-              {hymnHasAudio
+              {hymnIsFullScore
                 ? lang === 'ko'
                   ? '찬송 악보 및 가사'
                   : 'Score & Stanzas'
                 : hymnHasLyrics
                   ? lang === 'ko'
-                    ? '찬송 가사 및 코드'
-                    : 'Lyrics & Chords'
+                    ? '코드 반주 악보 및 개인 가사'
+                    : 'Accompaniment Score & Custom Lyrics'
                   : lang === 'ko'
-                    ? '21세기 새찬송가 수록 정보'
-                    : '21st-Century Hymnal Entry'}
+                    ? '피아노·오르간 코드 반주 악보'
+                    : 'Piano/Organ Accompaniment & Lyrics'}
             </span>
             <Sparkles size={13} />
           </div>
 
-          {/* Score + Lyrics OR Clean Copyright-Safe Catalog Card */}
-          {hymnHasAudio || hymnHasLyrics ? (
-            <SheetNotationView
-              hymn={selectedHymn}
-              lang={lang}
-              transpose={transpose}
-              activeNoteIndex={playerSnap.noteIndex}
-              isPlaying={playerSnap.state === 'playing'}
-              onNoteClick={handleNoteClick}
-            />
-          ) : (
-            <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-parchment text-center space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-full bg-gold-soft border border-gold/50 flex items-center justify-center text-burgundy">
-                <FileText size={22} />
+          {/* Interactive SVG Musical Staff + Lyrics (renders staff for ALL 645 hymns, plus stanzas when bundled or user-added!) */}
+          <SheetNotationView
+            hymn={selectedHymn}
+            lang={lang}
+            transpose={transpose}
+            activeNoteIndex={playerSnap.noteIndex}
+            isPlaying={playerSnap.state === 'playing'}
+            onNoteClick={handleNoteClick}
+          />
+
+          {/* Clean Copyright-Safe Lyrics Prompt Card when catalog hymn has no custom lyrics yet */}
+          {!hymnHasLyrics && (
+            <div className="rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-parchment space-y-3.5">
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-10 h-10 rounded-full bg-gold-soft border border-gold/50 flex items-center justify-center text-burgundy">
+                  <FileText size={18} />
+                </div>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 className="font-serif font-bold text-base sm:text-lg text-ink">
+                    {lang === 'ko'
+                      ? `새찬송가 ${selectedHymn.number}장 가사 추가 · 유튜브 찬양 듣기`
+                      : `Add Personal Lyrics or Listen to Hymn #${selectedHymn.number}`}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                    {lang === 'ko'
+                      ? '위의 반주 재생기에서 이 찬송의 조성에 맞춘 피아노·오르간 코드 반주를 바로 들으실 수 있습니다. 저작권 보호를 위해 본문 가사는 직접 입력하거나 일괄 가져오기(JSON/TXT)로 개인 보관하실 수 있습니다.'
+                      : 'Play the key-matched liturgical piano/organ accompaniment above right away. To respect 21st-Century Korean Hymnal copyright, verbatim lyrics are not bundled for this entry—add your own personal lyrics below, bulk-import a local TXT/JSON file, or listen to recordings on YouTube.'}
+                  </p>
+                </div>
               </div>
 
-              <div className="space-y-1.5 max-w-xl mx-auto">
-                <h2 className="font-serif font-bold text-xl text-ink">
-                  {lang === 'ko'
-                    ? `새찬송가 ${selectedHymn.number}장 · ${selectedHymn.titleKo}`
-                    : `Hymn #${selectedHymn.number} — ${selectedHymn.titleEn}`}
-                </h2>
-                <p className="text-sm text-ink-secondary leading-relaxed">
-                  {lang === 'ko'
-                    ? '21세기 새찬송가 저작권 보호를 위해 이 장의 가사 본문은 기본 수록되어 있지 않습니다. 개인 예배·묵상용 가사와 코드를 직접 입력하거나 파일로 일괄 가져와 브라우저에 안전하게 보관할 수 있습니다.'
-                    : 'To respect 21st-Century Korean Hymnal copyright, verbatim lyrics for this entry are not bundled by default. You can add your own personal lyrics & chords below or bulk-import a local TXT/JSON hymnal file into browser storage.'}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsEditingLyrics(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-burgundy hover:bg-burgundy-hover text-white text-sm font-semibold shadow-sm transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-burgundy hover:bg-burgundy-hover text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors"
                 >
-                  <PenLine size={15} />
+                  <PenLine size={14} />
                   <span>
                     {lang === 'ko' ? '가사 · 코드 입력하기' : 'Add Lyrics & Chords'}
                   </span>
                 </button>
 
+                <a
+                  href={youtubeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-burgundy/40 bg-burgundy-soft/70 hover:bg-burgundy-soft text-xs sm:text-sm font-semibold text-burgundy transition-colors"
+                >
+                  <span>
+                    {lang === 'ko'
+                      ? `유튜브에서 ${selectedHymn.number}장 듣기`
+                      : `Listen on YouTube (#${selectedHymn.number})`}
+                  </span>
+                  <ExternalLink size={13} />
+                </a>
+
                 <button
                   type="button"
                   onClick={() => setShowBulkImport(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-border bg-elevated hover:bg-subtle text-sm font-medium text-ink transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-elevated hover:bg-subtle text-xs font-medium text-ink transition-colors"
                 >
-                  <Upload size={15} className="text-burgundy" />
+                  <Upload size={13} className="text-burgundy" />
                   <span>
-                    {lang === 'ko' ? 'JSON / TXT 일괄 가져오기' : 'Bulk Import (JSON/TXT)'}
+                    {lang === 'ko' ? 'JSON / TXT 일괄 가져오기' : 'Bulk Import'}
                   </span>
                 </button>
 
@@ -1175,13 +1157,13 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
                     setQuery('');
                     setMobileShowList(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gold/60 bg-gold-soft/50 hover:bg-gold-soft text-xs font-semibold text-burgundy transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gold/60 bg-gold-soft/50 hover:bg-gold-soft text-xs font-semibold text-burgundy transition-colors"
                 >
                   <span>♪</span>
                   <span>
                     {lang === 'ko'
-                      ? `반주·악보 수록곡 ${FULL_AUDIO_HYMN_COUNT}선 보기`
-                      : `Browse ${FULL_AUDIO_HYMN_COUNT} Full Audio Classics`}
+                      ? `전체 멜로디·가사 ${FULL_AUDIO_HYMN_COUNT}곡 보기`
+                      : `Browse ${FULL_AUDIO_HYMN_COUNT} Full Melodies`}
                   </span>
                 </button>
               </div>
@@ -1204,7 +1186,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
           {/* Historical Heritage / Classification Note */}
           {(selectedHymn.historyNote || selectedHymn.historyNoteKo) && (
             <section className="rounded-xl border border-border bg-elevated/60 p-4 sm:p-5 space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-burgundy">
                   <Info size={14} className="text-gold" />
                   <span>{lang === 'ko' ? '찬송가 배경 및 분류' : 'Hymn Heritage & Classification'}</span>
@@ -1240,7 +1222,7 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
           )}
 
           {/* Footer Sequential Navigation Bar */}
-          <footer className="flex flex-wrap items-center justify-between gap-3 pt-2 pb-6 text-xs text-ink-muted">
+          <footer className="flex flex-wrap items-center justify-between gap-3 pt-2 pb-4 text-xs text-ink-muted">
             <button
               type="button"
               onClick={() => handleStepSequential(-1)}
@@ -1254,37 +1236,24 @@ export const HymnBookView: React.FC<HymnBookViewProps> = ({
               </span>
             </button>
 
-            {hymnHasAudio ? (
-              <button
-                type="button"
-                onClick={() =>
-                  playerSnap.state === 'playing'
-                    ? engineRef.current?.pause()
-                    : engineRef.current?.play()
-                }
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-burgundy-soft text-burgundy hover:bg-burgundy hover:text-white font-medium transition-colors"
-              >
-                <Play size={13} />
-                <span>
-                  {playerSnap.state === 'playing'
-                    ? t('hymns.pause', lang)
-                    : lang === 'ko'
-                      ? '찬송가 반주 듣기'
-                      : 'Listen to Accompaniment'}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsEditingLyrics(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-burgundy-soft text-burgundy hover:bg-burgundy hover:text-white font-medium transition-colors"
-              >
-                <PenLine size={13} />
-                <span>
-                  {lang === 'ko' ? '가사 · 코드 입력' : 'Add / Edit Lyrics'}
-                </span>
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() =>
+                playerSnap.state === 'playing'
+                  ? engineRef.current?.pause()
+                  : engineRef.current?.play()
+              }
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-burgundy-soft text-burgundy hover:bg-burgundy hover:text-white font-medium transition-colors"
+            >
+              <Play size={13} />
+              <span>
+                {playerSnap.state === 'playing'
+                  ? t('hymns.pause', lang)
+                  : lang === 'ko'
+                    ? '찬송가 반주 듣기'
+                    : 'Listen to Accompaniment'}
+              </span>
+            </button>
 
             <button
               type="button"

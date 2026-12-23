@@ -58,11 +58,13 @@ export function pitchToMidi(pitch: string): number | null {
   const octave = parseInt(match[3], 10);
   const pc = NOTE_SEMITONES[`${letter}${accidental}`];
   if (pc === undefined) return null;
-  return (octave + 1) * 12 + pc;
+  const midi = (octave + 1) * 12 + pc;
+  return Number.isFinite(midi) && midi >= 12 && midi <= 115 ? midi : null;
 }
 
 export function midiToFreq(midi: number): number {
-  return 440 * Math.pow(2, (midi - 69) / 12);
+  const f = 440 * Math.pow(2, (midi - 69) / 12);
+  return Number.isFinite(f) ? f : 440;
 }
 
 export function midiToPitchName(midi: number, preferFlat = false): string {
@@ -164,7 +166,6 @@ export function chordToMidiNotes(chord: string, semitones = 0): number[] {
     intervals.push(9);
   }
 
-  // Bass note around C3 (48) - B2 (47)
   let bassPc = transposedRoot;
   if (bassPart) {
     const bm = bassPart.trim().match(/^([A-G][#b]?)/);
@@ -172,9 +173,8 @@ export function chordToMidiNotes(chord: string, semitones = 0): number[] {
       bassPc = ((NOTE_SEMITONES[bm[1]] + semitones) % 12 + 12) % 12;
     }
   }
-  const bassMidi = bassPc >= 7 ? 36 + bassPc : 48 + bassPc; // keep bass rich between G2 (43) and F#3 (54)
+  const bassMidi = bassPc >= 7 ? 36 + bassPc : 48 + bassPc;
 
-  // Voicing in middle register (C3-E4) so it sits warmly under the melody
   const voicingBase = 48 + transposedRoot;
   const upper = intervals.map((iv) => {
     let m = voicingBase + iv;
@@ -188,9 +188,108 @@ export function chordToMidiNotes(chord: string, semitones = 0): number[] {
 }
 
 /**
+ * Generates an 8-measure liturgical Piano/Organ chord-progression accompaniment
+ * in the exact key & time signature of any hymn whose copyrighted melody is not bundled.
+ */
+export function generateLiturgicalAccompaniment(
+  hymnNumber: number,
+  keySignature: string,
+  timeSignature: string
+): HymnNote[] {
+  const { pc, isMinor } = parseKeyRootPc(keySignature);
+  const preferFlat = FLAT_KEY_PCS.has(pc);
+  const root = (offset: number) => {
+    const p = ((pc + offset) % 12 + 12) % 12;
+    return preferFlat ? FLAT_NAMES[p] : SHARP_NAMES[p];
+  };
+  const pitch = (semitoneFromTonic: number, baseOctave = 4) => {
+    let m = (baseOctave + 1) * 12 + pc + semitoneFromTonic;
+    while (m > 74) m -= 12; // stay comfortably in treble staff (up to D5)
+    while (m < 60) m += 12; // C4 and above
+    return midiToPitchName(m, preferFlat);
+  };
+
+  // Scale chords
+  const I = isMinor ? `${root(0)}m` : root(0);
+  const IV = isMinor ? `${root(5)}m` : root(5);
+  const V7 = `${root(7)}7`;
+  const vi = isMinor ? root(8) : `${root(9)}m`;
+  const ii = isMinor ? `${root(2)}dim` : `${root(2)}m`;
+
+  const isTriple = timeSignature.startsWith('3') || timeSignature.startsWith('6');
+  const styleVariant = hymnNumber % 3;
+
+  // Classic hymnal voice-leading cadences (8 bars)
+  if (isTriple) {
+    // 3/4 or 6/8 gentle liturgical waltz/chorale cadence
+    const degs =
+      styleVariant === 0
+        ? [
+            [0, 2, I], [4, 1, undefined], [5, 2, IV], [4, 1, undefined],
+            [2, 2, V7], [4, 1, undefined], [0, 3, I],
+            [4, 2, I], [7, 1, undefined], [9, 2, vi], [7, 1, undefined],
+            [5, 2, IV], [4, 1, V7], [0, 3, I],
+          ]
+        : [
+            [4, 2, I], [2, 1, undefined], [0, 2, I], [4, 1, undefined],
+            [5, 2, IV], [7, 1, undefined], [4, 3, I],
+            [7, 2, V7], [5, 1, undefined], [4, 2, I], [2, 1, ii],
+            [2, 2, V7], [4, 1, undefined], [0, 3, I],
+          ];
+    return degs.map(([semi, beats, chord]) => {
+      const note: HymnNote = {
+        pitch: pitch(semi as number),
+        beats: beats as number,
+      };
+      if (chord) note.chord = chord as string;
+      return note;
+    });
+  }
+
+  // 4/4 stately chorale chord progression (8 bars)
+  const majorDegs: Array<[number, number, string | undefined]> =
+    styleVariant === 0
+      ? [
+          [0, 2, I], [4, 2, undefined], [5, 2, IV], [4, 2, I],
+          [2, 2, ii], [7, 2, V7], [4, 4, I],
+          [7, 2, I], [9, 2, vi], [5, 2, IV], [4, 2, I],
+          [2, 2, V7], [2, 2, V7], [0, 4, I],
+        ]
+      : styleVariant === 1
+        ? [
+            [4, 2, I], [4, 1, undefined], [5, 1, undefined], [7, 2, I], [5, 2, IV],
+            [4, 2, I], [2, 2, V7], [0, 4, I],
+            [5, 2, IV], [4, 2, I], [2, 2, ii], [4, 2, I],
+            [5, 2, IV], [2, 2, V7], [0, 4, I],
+          ]
+        : [
+            [0, 1, I], [4, 1, undefined], [7, 2, I], [9, 2, vi], [7, 2, I],
+            [5, 2, IV], [4, 2, I], [2, 4, V7],
+            [4, 2, I], [5, 2, IV], [7, 2, I], [4, 2, vi],
+            [2, 2, V7], [4, 1, undefined], [2, 1, undefined], [0, 4, I],
+          ];
+
+  const minorDegs: Array<[number, number, string | undefined]> = [
+    [0, 2, I], [3, 2, undefined], [5, 2, IV], [3, 2, I],
+    [2, 2, V7], [7, 2, V7], [3, 4, I],
+    [7, 2, I], [8, 2, vi], [5, 2, IV], [3, 2, I],
+    [2, 2, V7], [-1, 2, V7], [0, 4, I],
+  ];
+
+  const chosen = isMinor ? minorDegs : majorDegs;
+  return chosen.map(([semi, beats, chord]) => {
+    const note: HymnNote = {
+      pitch: pitch(semi),
+      beats,
+    };
+    if (chord) note.chord = chord;
+    return note;
+  });
+}
+
+/**
  * Zero-dependency Web Audio API synthesizer tailored for liturgical hymn playback.
- * Supports Grand Piano, Pipe Organ, and Soft Strings/Pad with live tempo,
- * transpose, chord accompaniment, looping, and real-time note cursor notifications.
+ * Gesture-safe for Chrome, Safari, Edge, and file:// standalone HTML.
  */
 export class HymnAudioEngine {
   private ctx: AudioContext | null = null;
@@ -206,7 +305,7 @@ export class HymnAudioEngine {
   private tempoScale = 1.0; // 0.6 to 1.4
   private transpose = 0; // -5 to +5
   private timbre: HymnTimbre = 'piano';
-  private volume = 0.72;
+  private volume = 0.85;
   private loop = false;
   private accompanimentEnabled = true;
 
@@ -271,7 +370,7 @@ export class HymnAudioEngine {
   public setVolume(vol: number): void {
     this.volume = Math.max(0, Math.min(1, vol));
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+      this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.025);
     }
   }
 
@@ -285,7 +384,8 @@ export class HymnAudioEngine {
 
   public play(): void {
     if (this.notes.length === 0) return;
-    this.ensureContext();
+    // Synchronously initialize & resume AudioContext inside user gesture
+    const resumePromise = this.ensureContext();
     if (this.state === 'playing') return;
 
     const startIdx =
@@ -294,7 +394,20 @@ export class HymnAudioEngine {
         : 0;
 
     this.state = 'playing';
-    this.stepTo(startIdx);
+
+    if (resumePromise && this.ctx && this.ctx.state === 'suspended') {
+      let started = false;
+      const begin = () => {
+        if (started || this.state !== 'playing') return;
+        started = true;
+        this.stepTo(startIdx);
+      };
+      resumePromise.then(begin).catch(begin);
+      // Fallback in case resume promise takes longer or runs in headless environment
+      window.setTimeout(begin, 60);
+    } else {
+      this.stepTo(startIdx);
+    }
   }
 
   public pause(): void {
@@ -333,14 +446,31 @@ export class HymnAudioEngine {
     this.ensureContext();
     const midi = pitchToMidi(pitch);
     if (midi === null || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    this.triggerVoice(midi + this.transpose, now, 0.75, 0.45);
+    const now = this.ctx.currentTime + 0.01;
+    this.triggerVoice(midi + this.transpose, now, 0.85, 0.68);
     if (this.accompanimentEnabled && chord) {
       const chordMidis = chordToMidiNotes(chord, this.transpose);
       chordMidis.forEach((m, i) => {
-        this.triggerVoice(m, now + i * 0.012, 0.8, i === 0 ? 0.16 : 0.11);
+        this.triggerVoice(m, now + i * 0.015, 0.9, i === 0 ? 0.25 : 0.17);
       });
     }
+  }
+
+  /**
+   * Plays a warm liturgical tonic arpeggio chord so the user can verify speaker output immediately.
+   */
+  public playTestChord(keySignature = 'G Major'): void {
+    this.ensureContext();
+    if (!this.ctx) return;
+    const { pc, isMinor } = parseKeyRootPc(keySignature);
+    const baseMidi = 60 + ((pc + this.transpose) % 12 + 12) % 12;
+    const chordPitches = isMinor
+      ? [baseMidi - 12, baseMidi, baseMidi + 3, baseMidi + 7]
+      : [baseMidi - 12, baseMidi, baseMidi + 4, baseMidi + 7];
+    const now = this.ctx.currentTime + 0.02;
+    chordPitches.forEach((m, idx) => {
+      this.triggerVoice(m, now + idx * 0.065, 1.1, idx === 0 ? 0.34 : 0.44);
+    });
   }
 
   public dispose(): void {
@@ -358,38 +488,39 @@ export class HymnAudioEngine {
     }
   }
 
-  private ensureContext(): void {
-    if (typeof window === 'undefined') return;
+  private ensureContext(): Promise<void> | null {
+    if (typeof window === 'undefined') return null;
     const AudioCtx =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!AudioCtx) return null;
 
     if (!this.ctx) {
       this.ctx = new AudioCtx();
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.volume;
 
-      // Subtle chapel ambience via damped stereo-like delay network (zero external assets)
+      // Gentle master limiter/compressor for rich, distortion-free liturgical sound
       const compressor = this.ctx.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.knee.value = 18;
-      compressor.ratio.value = 3;
-      compressor.attack.value = 0.005;
-      compressor.release.value = 0.15;
+      compressor.threshold.value = -8;
+      compressor.knee.value = 14;
+      compressor.ratio.value = 3.5;
+      compressor.attack.value = 0.004;
+      compressor.release.value = 0.12;
 
+      // Subtle chapel acoustic ambience via damped delay network
       this.reverbSend = this.ctx.createGain();
-      this.reverbSend.gain.value = 0.22;
+      this.reverbSend.gain.value = 0.24;
 
       const delay1 = this.ctx.createDelay(0.5);
       delay1.delayTime.value = 0.11;
       const delay2 = this.ctx.createDelay(0.5);
       delay2.delayTime.value = 0.19;
       const feedback = this.ctx.createGain();
-      feedback.gain.value = 0.28;
+      feedback.gain.value = 0.26;
       const dampFilter = this.ctx.createBiquadFilter();
       dampFilter.type = 'lowpass';
-      dampFilter.frequency.value = 2100;
+      dampFilter.frequency.value = 2400;
 
       this.reverbSend.connect(delay1);
       delay1.connect(dampFilter);
@@ -404,8 +535,19 @@ export class HymnAudioEngine {
     }
 
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
+      // Unlock Safari/iOS WebAudio with a silent 1-sample buffer inside user gesture
+      try {
+        const silent = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
+        const src = this.ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(this.ctx.destination);
+        src.start(0);
+      } catch {
+        // ignore unlock errors
+      }
+      return this.ctx.resume();
     }
+    return null;
   }
 
   private findLastChordUpTo(index: number): string | null {
@@ -446,9 +588,8 @@ export class HymnAudioEngine {
       const now = this.ctx.currentTime + 0.015;
       const midi = pitchToMidi(note.pitch);
       if (midi !== null) {
-        // Melody voice
-        const noteLen = this.timbre === 'organ' ? durSec * 0.96 : durSec * 1.05;
-        this.triggerVoice(midi + this.transpose, now, noteLen, 0.44);
+        const noteLen = this.timbre === 'organ' ? durSec * 0.96 : durSec * 1.06;
+        this.triggerVoice(midi + this.transpose, now, noteLen, 0.72);
       }
 
       // Accompaniment voice triggered on chord changes or first note
@@ -457,7 +598,7 @@ export class HymnAudioEngine {
         const chordMidis = chordToMidiNotes(this.currentChord, this.transpose);
         chordMidis.forEach((m, i) => {
           const strum = this.timbre === 'piano' ? i * 0.012 : 0;
-          const vel = i === 0 ? 0.16 : 0.105;
+          const vel = i === 0 ? 0.25 : 0.175;
           this.triggerVoice(m, now + strum, Math.min(chordDur * 0.98, 4.5), vel);
         });
       }
@@ -482,6 +623,7 @@ export class HymnAudioEngine {
   private triggerVoice(midi: number, startTime: number, duration: number, velocity: number): void {
     if (!this.ctx || !this.masterGain) return;
     const freq = midiToFreq(midi);
+    if (!Number.isFinite(freq) || freq < 20 || freq > 16000) return;
 
     if (this.timbre === 'piano') {
       this.playPianoVoice(freq, startTime, duration, velocity);
@@ -499,23 +641,27 @@ export class HymnAudioEngine {
     const env = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    // Brighter attack settling into warm wooden tone
-    filter.frequency.setValueAtTime(Math.min(7200, freq * 7.5), startTime);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.4), startTime + Math.min(0.65, duration));
+    filter.frequency.setValueAtTime(Math.min(7600, freq * 8), startTime);
+    filter.frequency.exponentialRampToValueAtTime(
+      Math.max(1100, freq * 2.8),
+      startTime + Math.min(0.65, duration)
+    );
 
-    const decayTime = Math.max(duration + 0.45, 0.9);
+    const decayTime = Math.max(duration + 0.5, 0.95);
     env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(velocity, startTime + 0.012);
-    env.gain.exponentialRampToValueAtTime(velocity * 0.42, startTime + Math.min(0.32, duration * 0.6));
+    env.gain.linearRampToValueAtTime(velocity, startTime + 0.01);
+    env.gain.exponentialRampToValueAtTime(
+      Math.max(0.001, velocity * 0.48),
+      startTime + Math.min(0.35, duration * 0.65)
+    );
     env.gain.exponentialRampToValueAtTime(0.0008, startTime + decayTime);
 
-    // Rich piano harmonic partials
     const partials: Array<{ ratio: number; type: OscillatorType; gain: number; detune?: number }> = [
-      { ratio: 1, type: 'triangle', gain: 0.68 },
-      { ratio: 1, type: 'sine', gain: 0.34, detune: 2.2 },
-      { ratio: 2, type: 'sine', gain: 0.24 },
-      { ratio: 3, type: 'sine', gain: 0.09 },
-      { ratio: 4, type: 'sine', gain: 0.035 },
+      { ratio: 1, type: 'triangle', gain: 0.72 },
+      { ratio: 1, type: 'sine', gain: 0.36, detune: 2.0 },
+      { ratio: 2, type: 'sine', gain: 0.26 },
+      { ratio: 3, type: 'sine', gain: 0.1 },
+      { ratio: 4, type: 'sine', gain: 0.04 },
     ];
 
     filter.connect(env);
@@ -555,23 +701,22 @@ export class HymnAudioEngine {
     const env = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3400, startTime);
+    filter.frequency.setValueAtTime(3800, startTime);
 
     const release = 0.16;
     const sustainEnd = startTime + Math.max(0.06, duration);
     env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(velocity * 0.78, startTime + 0.035);
-    env.gain.setValueAtTime(velocity * 0.75, sustainEnd);
+    env.gain.linearRampToValueAtTime(velocity * 0.82, startTime + 0.032);
+    env.gain.setValueAtTime(velocity * 0.78, sustainEnd);
     env.gain.exponentialRampToValueAtTime(0.0008, sustainEnd + release);
 
-    // Pipe organ drawbars: 16' (0.5x), 8' (1x), 4' (2x), 2-2/3' (3x), 2' (4x)
     const drawbars: Array<{ ratio: number; gain: number; type: OscillatorType }> = [
-      { ratio: 0.5, gain: 0.16, type: 'sine' },
-      { ratio: 1, gain: 0.55, type: 'sine' },
-      { ratio: 1, gain: 0.18, type: 'triangle' },
-      { ratio: 2, gain: 0.28, type: 'sine' },
-      { ratio: 3, gain: 0.11, type: 'sine' },
-      { ratio: 4, gain: 0.12, type: 'sine' },
+      { ratio: 0.5, gain: 0.18, type: 'sine' },
+      { ratio: 1, gain: 0.58, type: 'sine' },
+      { ratio: 1, gain: 0.2, type: 'triangle' },
+      { ratio: 2, gain: 0.3, type: 'sine' },
+      { ratio: 3, gain: 0.12, type: 'sine' },
+      { ratio: 4, gain: 0.13, type: 'sine' },
     ];
 
     filter.connect(env);
@@ -611,23 +756,23 @@ export class HymnAudioEngine {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.Q.value = 0.7;
-    filter.frequency.setValueAtTime(900, startTime);
-    filter.frequency.linearRampToValueAtTime(1750, startTime + Math.min(0.25, duration * 0.5));
-    filter.frequency.linearRampToValueAtTime(1100, startTime + duration + 0.35);
+    filter.frequency.setValueAtTime(1000, startTime);
+    filter.frequency.linearRampToValueAtTime(1950, startTime + Math.min(0.25, duration * 0.5));
+    filter.frequency.linearRampToValueAtTime(1200, startTime + duration + 0.35);
 
-    const attack = Math.min(0.14, duration * 0.35);
+    const attack = Math.min(0.13, duration * 0.32);
     const release = 0.38;
     const sustainEnd = startTime + Math.max(0.08, duration);
 
     env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(velocity * 0.68, startTime + attack);
-    env.gain.setValueAtTime(velocity * 0.64, sustainEnd);
+    env.gain.linearRampToValueAtTime(velocity * 0.72, startTime + attack);
+    env.gain.setValueAtTime(velocity * 0.68, sustainEnd);
     env.gain.exponentialRampToValueAtTime(0.0008, sustainEnd + release);
 
     const layers: Array<{ type: OscillatorType; detune: number; gain: number }> = [
-      { type: 'sawtooth', detune: -6, gain: 0.24 },
-      { type: 'sawtooth', detune: 6, gain: 0.24 },
-      { type: 'triangle', detune: 0, gain: 0.42 },
+      { type: 'sawtooth', detune: -6, gain: 0.26 },
+      { type: 'sawtooth', detune: 6, gain: 0.26 },
+      { type: 'triangle', detune: 0, gain: 0.45 },
     ];
 
     filter.connect(env);

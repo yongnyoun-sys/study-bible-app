@@ -14,6 +14,8 @@ import {
   Plus,
   RotateCcw,
   Radio,
+  ExternalLink,
+  Headphones,
 } from 'lucide-react';
 import type { Hymn, UiLanguage } from '../../../shared/types';
 import { t } from '../../lib/i18n';
@@ -30,6 +32,7 @@ import {
 export interface HymnPlayerProps {
   hymn: Hymn;
   lang: UiLanguage;
+  isFullScore: boolean;
   snapshot: HymnPlayerSnapshot;
   timbre: HymnTimbre;
   tempoScale: number;
@@ -41,6 +44,7 @@ export interface HymnPlayerProps {
   onPause: () => void;
   onStop: () => void;
   onSeek: (noteIndex: number) => void;
+  onTestSound: () => void;
   onTimbreChange: (timbre: HymnTimbre) => void;
   onTempoScaleChange: (scale: number) => void;
   onTransposeChange: (semitones: number) => void;
@@ -52,6 +56,7 @@ export interface HymnPlayerProps {
 export const HymnPlayer: React.FC<HymnPlayerProps> = ({
   hymn,
   lang,
+  isFullScore,
   snapshot,
   timbre,
   tempoScale,
@@ -63,6 +68,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
   onPause,
   onStop,
   onSeek,
+  onTestSound,
   onTimbreChange,
   onTempoScaleChange,
   onTransposeChange,
@@ -91,6 +97,10 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
     ? transposeChord(snapshot.currentChord, transpose, preferFlat)
     : null;
 
+  const youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+    `새찬송가 ${hymn.number}장 ${hymn.titleKo}`
+  )}`;
+
   const handleScrub = (e: React.ChangeEvent<HTMLInputElement>) => {
     const idx = parseInt(e.target.value, 10);
     if (!Number.isNaN(idx)) {
@@ -106,15 +116,78 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
   }> = [
     { id: 'piano', labelEn: t('hymns.piano', 'en'), labelKo: t('hymns.piano', 'ko'), icon: <Piano size={14} /> },
     { id: 'organ', labelEn: t('hymns.organ', 'en'), labelKo: t('hymns.organ', 'ko'), icon: <Music size={14} /> },
-    { id: 'strings', labelEn: 'Strings', labelKo: '스트링 패드', icon: <Radio size={14} /> },
+    { id: 'strings', labelEn: 'Strings', labelKo: '스트링', icon: <Radio size={14} /> },
   ];
 
   return (
     <div className="rounded-xl border border-border bg-elevated/80 p-3.5 sm:p-4 shadow-parchment space-y-3">
+      {/* Status & Mode Banner */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60 text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold ${
+              isFullScore
+                ? 'bg-burgundy-soft text-burgundy'
+                : 'bg-gold-soft text-burgundy'
+            }`}
+          >
+            <span>{isFullScore ? '♪' : '♫'}</span>
+            <span>
+              {isFullScore
+                ? lang === 'ko'
+                  ? '전체 멜로디 · 가사 반주'
+                  : 'Full Melody & Lyrics'
+                : lang === 'ko'
+                  ? `${transposedKey} 피아노·오르간 코드 반주`
+                  : `Piano/Organ Chord Accompaniment (${transposedKey})`}
+            </span>
+          </span>
+
+          {/* Animated Equalizer Bars while playing */}
+          {isPlaying && (
+            <span className="inline-flex items-end gap-0.5 h-3.5 px-1.5" aria-label="Playing audio">
+              <span className="w-1 h-2 bg-burgundy rounded-full animate-bounce" />
+              <span className="w-1 h-3.5 bg-gold rounded-full animate-pulse" />
+              <span className="w-1 h-2.5 bg-burgundy rounded-full animate-bounce" />
+              <span className="ml-1 text-[11px] font-semibold text-burgundy">
+                {lang === 'ko' ? '재생 중' : 'Playing'}
+              </span>
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onTestSound}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-border bg-surface hover:bg-subtle text-[11px] font-medium text-ink-secondary transition-colors"
+            title={lang === 'ko' ? '화음 테스트로 스피커 소리 확인' : 'Play a test chord to check speaker audio'}
+          >
+            <Headphones size={12} className="text-gold" />
+            <span>{lang === 'ko' ? '소리 테스트' : 'Test Sound'}</span>
+          </button>
+
+          <a
+            href={youtubeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-burgundy/30 bg-surface hover:bg-burgundy-soft text-[11px] font-medium text-burgundy transition-colors"
+            title={
+              lang === 'ko'
+                ? `유튜브에서 새찬송가 ${hymn.number}장 찬양 듣기`
+                : `Listen to Korean Hymn #${hymn.number} on YouTube`
+            }
+          >
+            <span>{lang === 'ko' ? `유튜브 (${hymn.number}장)` : `YouTube (#${hymn.number})`}</span>
+            <ExternalLink size={11} />
+          </a>
+        </div>
+      </div>
+
       {/* Top Transport & Timbre Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         {/* Transport buttons */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={isPlaying ? onPause : onPlay}
@@ -129,7 +202,11 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
                   ? lang === 'ko'
                     ? '이어서 재생'
                     : 'Resume'
-                  : t('hymns.play', lang)}
+                  : isFullScore
+                    ? t('hymns.play', lang)
+                    : lang === 'ko'
+                      ? '반주 재생'
+                      : 'Play Accompaniment'}
             </span>
           </button>
 
@@ -177,7 +254,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
           >
             <Music2 size={13} />
             <span className="hidden sm:inline">
-              {lang === 'ko' ? '화음 반주' : 'Chords'}
+              {lang === 'ko' ? '화음' : 'Chords'}
             </span>
           </button>
         </div>
@@ -190,7 +267,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
             }`}
           />
           <span className="text-ink-muted font-medium">
-            {lang === 'ko' ? '현재 음' : 'Note'}:
+            {lang === 'ko' ? '음' : 'Note'}:
           </span>
           <span className="font-mono font-semibold text-ink min-w-[2.2rem]">
             {activePitch ?? '—'}
@@ -265,9 +342,9 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
       </div>
 
       {/* Controls Row: Tempo, Transpose, Volume */}
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pt-1 border-t border-border/70 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-1.5 border-t border-border/70 text-xs">
         {/* Tempo Slider */}
-        <div className="flex items-center gap-2 min-w-[180px]">
+        <div className="flex items-center gap-2">
           <span className="text-ink-secondary font-medium whitespace-nowrap">
             {t('hymns.tempo', lang)}
           </span>
@@ -278,7 +355,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
             step={5}
             value={Math.round(tempoScale * 100)}
             onChange={(e) => onTempoScaleChange(Number(e.target.value) / 100)}
-            className="w-24 sm:w-28 accent-burgundy cursor-pointer"
+            className="w-20 sm:w-24 accent-burgundy cursor-pointer"
           />
           <span className="font-mono text-ink-muted tabular-nums w-9">
             {Math.round(tempoScale * 100)}%
@@ -310,7 +387,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
             >
               <Minus size={12} />
             </button>
-            <span className="px-2.5 py-1 font-mono font-semibold text-ink border-x border-border min-w-[5.2rem] text-center">
+            <span className="px-2.5 py-1 font-mono font-semibold text-ink border-x border-border min-w-[5rem] text-center">
               {transposedKey}
               {transpose !== 0 && (
                 <span className="text-burgundy ml-1">
@@ -344,7 +421,7 @@ export const HymnPlayer: React.FC<HymnPlayerProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onVolumeChange(volume > 0 ? 0 : 0.72)}
+            onClick={() => onVolumeChange(volume > 0 ? 0 : 0.85)}
             className="text-ink-secondary hover:text-ink transition-colors"
             title={volume > 0 ? (lang === 'ko' ? '음소거' : 'Mute') : (lang === 'ko' ? '음소거 해제' : 'Unmute')}
           >

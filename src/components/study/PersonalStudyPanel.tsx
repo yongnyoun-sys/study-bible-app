@@ -23,7 +23,7 @@ import type {
   VerseReference,
 } from '../../../shared/types';
 import { formatReference, parseVerseReference } from '../../data/books';
-import { getVersePreview } from '../../data/offlineBible';
+import { getVersePreview, useOfflineBibleReady } from '../../data/offlineBible';
 import { HIGHLIGHT_SWATCHES } from '../reader/VerseActionPopover';
 
 type PersonalTab = 'highlights' | 'bookmarks' | 'notes' | 'sermons';
@@ -62,6 +62,7 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
   const [activeTab, setActiveTab] = useState<PersonalTab>('highlights');
   const [colorFilter, setColorFilter] = useState<'all' | HighlightColor>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  useOfflineBibleReady(primaryVersion);
 
   // Sermon Editor State
   const [editingSermonId, setEditingSermonId] = useState<string | null>(null);
@@ -207,10 +208,10 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
   ];
 
   return (
-    <div className="h-full flex flex-col bg-canvas overflow-hidden">
+    <div className="h-full min-h-0 flex flex-col bg-canvas overflow-hidden">
       {/* Header */}
-      <div className="px-5 sm:px-8 py-5 border-b border-border bg-surface">
-        <div className="max-w-5xl mx-auto space-y-4">
+      <div className="px-4 sm:px-8 py-4 sm:py-5 border-b border-border bg-surface shrink-0">
+        <div className="max-w-5xl mx-auto space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-[11px] uppercase tracking-[0.18em] text-gold font-semibold">
@@ -221,7 +222,7 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
               </h1>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
                 <input
@@ -229,13 +230,13 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={lang === 'ko' ? '내 기록 검색...' : 'Filter my study items...'}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-canvas border border-border text-ink placeholder:text-ink-muted focus:outline-none focus:border-burgundy w-48 sm:w-56"
+                  className="pl-8 pr-3 py-1.5 text-xs rounded-lg bg-canvas border border-border text-ink placeholder:text-ink-muted focus:outline-none focus:border-burgundy w-44 sm:w-56"
                 />
               </div>
               <button
                 type="button"
                 onClick={exportMarkdown}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated border border-border hover:border-burgundy text-xs font-medium text-ink transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-elevated border border-border hover:border-burgundy text-xs font-medium text-ink transition-colors whitespace-nowrap"
               >
                 <Download size={14} className="text-burgundy" />
                 <span className="hidden sm:inline">{lang === 'ko' ? 'Markdown 내보내기' : 'Export .md'}</span>
@@ -244,7 +245,7 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
           </div>
 
           {/* Sub-navigation Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-2">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -252,7 +253,7 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium border whitespace-nowrap transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border whitespace-nowrap transition-colors ${
                     active
                       ? 'bg-burgundy text-white border-burgundy shadow-sm'
                       : 'bg-canvas border-border text-ink-secondary hover:bg-elevated'
@@ -275,7 +276,7 @@ export const PersonalStudyPanel: React.FC<PersonalStudyPanelProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-6">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-6 pb-14">
         <div className="max-w-5xl mx-auto space-y-5">
           {/* ================= HIGHLIGHTS ================= */}
           {activeTab === 'highlights' && (

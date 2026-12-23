@@ -10,8 +10,8 @@ No Node.js, Bun, or terminal required!
 
 1. Copy or download **`dist/classic-study-bible-standalone.html`** to your Mac, Windows, or Linux computer.
 2. **Double-click** `classic-study-bible-standalone.html` to open it directly in **Chrome, Edge, Safari, or Firefox**.
-3. Everything works offline immediately — including 50 classic OT & NT chapters in EN/KO, all 5 scholars, Strong's lexicon, Nave's topics, all 645 Korean hymns (#1–#645, with 39 playable Web Audio piano/organ classics), and all 8 interactive Bible maps.
-4. **Online chapters:** When your computer has internet access, opening any unbundled chapter across all 66 books (or toggling *Prefer Live Online Bible APIs* in **Settings → API & Import**) automatically fetches live text via public Bible APIs and caches it in your browser.
+3. Everything works **100% offline immediately** — including **all 66 books, all 1,189 chapters, and all 31,102+ verses** in English (BSB + KJV) & Korean (개역한글 KRV) with zero skipped verses, all 5 classic scholars, Strong's lexicon, Nave's topics, all 645 Korean hymns (#1–#645, playable with Piano/Organ/Strings Web Audio synthesizer), and all 8 interactive Bible maps.
+4. **Optional live online editions:** When your computer has internet access, toggle *Prefer Live Online Bible APIs* in **Settings → API & Import** to fetch live copyrighted/additional editions via public Bible APIs and cache them in your browser.
 5. **Saving & Backup:** All highlights, bookmarks, verse notes, sermon notes, reading plan progress, favorite hymns, and settings save automatically in your browser's `localStorage`. Open **Local Storage** (top-right) or **Settings → API & Import** anytime to export/import a portable JSON backup.
 
 ---

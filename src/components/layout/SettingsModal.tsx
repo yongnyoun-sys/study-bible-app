@@ -491,8 +491,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
                     <p className="text-xs text-ink-muted leading-relaxed">
                       {lang === 'ko'
-                        ? '미내장 장(1,189장 전체)은 인터넷 연결 시 자동으로 실시간 불러와 캐시됩니다. 이 옵션을 켜면 내장된 50장도 온라인 API를 우선 조회합니다.'
-                        : 'Unbundled chapters automatically fetch live when online and cache in localStorage. Enable this to also fetch live API text for bundled chapters.'}
+                        ? '66권 1,189장 전체(BSB·KJV·개역한글)가 오프라인에 완전 내장되어 있습니다. 온라인 연결 시 추가 역본(NKJV·ESV·NIV·NASB·개역개정 등)을 실시간으로 조회하려면 이 옵션을 켜세요.'
+                        : 'All 66 books & 1,189 chapters (BSB, KJV, and 개역한글 KRV) are bundled 100% offline. Enable this when online to fetch live API editions (NKJV, ESV, NIV, NASB, NKRV) and cache them in localStorage.'}
                     </p>
                   </div>
                   <input

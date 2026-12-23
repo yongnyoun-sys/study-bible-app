@@ -89,9 +89,9 @@ export const ReadingPlansPanel: React.FC<ReadingPlansPanelProps> = ({
       </div>
 
       {/* Main Layout: Plan Cards Left, Daily Checklist Right */}
-      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+      <div className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex flex-col lg:grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
         {/* Left: 5 Curated Plans */}
-        <div className="lg:col-span-5 overflow-y-auto p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-border space-y-3">
+        <div className="lg:col-span-5 lg:min-h-0 lg:overflow-y-auto p-4 sm:p-5 border-b lg:border-b-0 lg:border-r border-border space-y-3">
           {READING_PLANS.map((plan) => {
             const prog = progressByPlanId.get(plan.id);
             const done = prog?.completedDays.length ?? 0;
@@ -148,7 +148,7 @@ export const ReadingPlansPanel: React.FC<ReadingPlansPanelProps> = ({
         </div>
 
         {/* Right: Active Plan Checklist */}
-        <div className="lg:col-span-7 overflow-y-auto p-5 sm:p-7 space-y-5">
+        <div className="lg:col-span-7 lg:min-h-0 lg:overflow-y-auto p-5 sm:p-7 pb-12 space-y-5">
           {/* Active Plan Summary Header with Progress Ring */}
           <div className="p-5 rounded-2xl bg-surface border border-border shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1 flex-1 min-w-[200px]">

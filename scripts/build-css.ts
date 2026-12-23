@@ -39,12 +39,12 @@ const COLORS: Record<string, string> = {
   'green-400': '#4ade80', 'green-500': '#22c55e', 'green-600': '#16a34a', 'green-700': '#15803d', 'green-800': '#166534',
   'teal-50': '#f0fdfa', 'teal-100': '#ccfbf1', 'teal-500': '#14b8a6', 'teal-600': '#0d9488', 'teal-700': '#0f766e',
   'sky-50': '#f0f9ff', 'sky-100': '#e0f2fe', 'sky-200': '#bae6fd', 'sky-300': '#7dd3fc',
-  'sky-400': '#38bdf8', 'sky-500': '#0ea5e9', 'sky-600': '#0284c7', 'sky-700': '#0369a1',
+  'sky-400': '#38bdf8', 'sky-500': '#0ea5e9', 'sky-600': '#0284c7', 'sky-700': '#0369a1', 'sky-800': '#075985', 'sky-900': '#0c4a6e',
   'blue-50': '#eff6ff', 'blue-100': '#dbeafe', 'blue-200': '#bfdbfe', 'blue-300': '#93c5fd',
-  'blue-400': '#60a5fa', 'blue-500': '#3b82f6', 'blue-600': '#2563eb', 'blue-700': '#1d4ed8', 'blue-800': '#1e40af',
-  'indigo-50': '#eef2ff', 'indigo-100': '#e0e7ff', 'indigo-200': '#c7d2fe', 'indigo-500': '#6366f1', 'indigo-600': '#4f46e5', 'indigo-700': '#4338ca',
+  'blue-400': '#60a5fa', 'blue-500': '#3b82f6', 'blue-600': '#2563eb', 'blue-700': '#1d4ed8', 'blue-800': '#1e40af', 'blue-900': '#1e3a8a',
+  'indigo-50': '#eef2ff', 'indigo-100': '#e0e7ff', 'indigo-200': '#c7d2fe', 'indigo-500': '#6366f1', 'indigo-600': '#4f46e5', 'indigo-700': '#4338ca', 'indigo-800': '#3730a3',
   'purple-50': '#faf5ff', 'purple-100': '#f3e8ff', 'purple-200': '#e9d5ff', 'purple-300': '#d8b4fe',
-  'purple-400': '#c084fc', 'purple-500': '#a855f7', 'purple-600': '#9333ea', 'purple-700': '#7e22ce',
+  'purple-400': '#c084fc', 'purple-500': '#a855f7', 'purple-600': '#9333ea', 'purple-700': '#7e22ce', 'purple-800': '#6b21a8', 'purple-900': '#581c87',
   'violet-50': '#f5f3ff', 'violet-100': '#ede9fe', 'violet-500': '#8b5cf6', 'violet-600': '#7c3aed',
   'orange-50': '#fff7ed', 'orange-100': '#ffedd5', 'orange-200': '#fed7aa', 'orange-400': '#fb923c', 'orange-500': '#f97316', 'orange-600': '#ea580c', 'orange-700': '#c2410c',
   'stone-50': '#fafaf9', 'stone-100': '#f5f5f4', 'stone-200': '#e7e5e4', 'stone-300': '#d6d3d1',
@@ -196,9 +196,13 @@ function resolveSpace(token: string, forHeight = false): string | null {
   if (token.startsWith('[') && token.endsWith(']')) {
     return token.slice(1, -1).replace(/_/g, ' ');
   }
-  if (token === 'screen' && forHeight) return '100vh';
+  if (token === 'screen' && forHeight) return '100dvh';
   if (token === 'dvh' || token === 'screen-dvh') return '100dvh';
-  return SPACING[token] ?? null;
+  if (SPACING[token]) return SPACING[token];
+  if (/^\d+(\.\d+)?$/.test(token)) {
+    return `${Number(token) * 0.25}rem`;
+  }
+  return null;
 }
 
 function compileUtility(rawUtil: string): string | null {
@@ -344,11 +348,19 @@ function compileUtility(rawUtil: string): string | null {
     'border-r': 'border-right-width: 1px; border-right-style: solid',
     'border-b': 'border-bottom-width: 1px; border-bottom-style: solid',
     'border-l': 'border-left-width: 1px; border-left-style: solid',
+    'border-x': 'border-left-width: 1px; border-right-width: 1px; border-left-style: solid; border-right-style: solid',
+    'border-y': 'border-top-width: 1px; border-bottom-width: 1px; border-top-style: solid; border-bottom-style: solid',
     'border-t-0': 'border-top-width: 0px',
+    'border-r-0': 'border-right-width: 0px',
     'border-b-0': 'border-bottom-width: 0px',
+    'border-l-0': 'border-left-width: 0px',
+    'border-x-0': 'border-left-width: 0px; border-right-width: 0px',
+    'border-y-0': 'border-top-width: 0px; border-bottom-width: 0px',
     'border-l-2': 'border-left-width: 2px; border-left-style: solid',
     'border-l-4': 'border-left-width: 4px; border-left-style: solid',
     'border-b-2': 'border-bottom-width: 2px; border-bottom-style: solid',
+    'border-t-2': 'border-top-width: 2px; border-top-style: solid',
+    'border-r-2': 'border-right-width: 2px; border-right-style: solid',
     'border-dashed': 'border-style: dashed',
     'border-dotted': 'border-style: dotted',
     'border-solid': 'border-style: solid',
@@ -436,8 +448,8 @@ function compileUtility(rawUtil: string): string | null {
     return map[prefix];
   }
 
-  // Gap
-  if ((m = util.match(/^(gap|gap-x|gap-y)-(.+)$/))) {
+  // Gap (match gap-x / gap-y BEFORE gap!)
+  if ((m = util.match(/^(gap-x|gap-y|gap)-(.+)$/))) {
     const sp = resolveSpace(m[2]);
     if (!sp) return null;
     if (m[1] === 'gap') return `gap: ${sp}`;
@@ -445,10 +457,20 @@ function compileUtility(rawUtil: string): string | null {
     return `row-gap: ${sp}`;
   }
 
+  // Arbitrary tracking / leading
+  if ((m = util.match(/^tracking-\[(.+)\]$/))) {
+    return `letter-spacing: ${m[1].replace(/_/g, ' ')}`;
+  }
+  if ((m = util.match(/^leading-\[(.+)\]$/))) {
+    return `line-height: ${m[1].replace(/_/g, ' ')}`;
+  }
+
   // Width / Height / Min / Max / Size
-  if ((m = util.match(/^(w|h|min-w|min-h|max-w|max-h|size)-(.+)$/))) {
+  if ((m = util.match(/^(min-w|min-h|max-w|max-h|size|w|h)-(.+)$/))) {
     const [, prop, val] = m;
     if (prop === 'max-w' && MAX_W[val]) return `max-width: ${MAX_W[val]}`;
+    if (prop === 'max-h' && val === 'none') return 'max-height: none';
+    if (prop === 'min-h' && val === 'none') return 'min-height: 0px';
     const isH = prop.endsWith('h');
     const sp = resolveSpace(val, isH);
     if (!sp) return null;
@@ -464,8 +486,8 @@ function compileUtility(rawUtil: string): string | null {
     return `${propMap[prop]}: ${sp}`;
   }
 
-  // Inset / Top / Right / Bottom / Left
-  if ((m = util.match(/^(inset|inset-x|inset-y|top|right|bottom|left)-(.+)$/))) {
+  // Inset / Top / Right / Bottom / Left (match inset-x / inset-y BEFORE inset!)
+  if ((m = util.match(/^(inset-x|inset-y|inset|top|right|bottom|left)-(.+)$/))) {
     const [, prop, val] = m;
     const sp = resolveSpace(val);
     if (!sp) return null;

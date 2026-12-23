@@ -127,9 +127,9 @@ export const BookChapterPicker: React.FC<BookChapterPickerProps> = ({
         </div>
 
         {/* Split Body: Left Books, Right Chapters */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col md:grid md:grid-cols-12 overflow-y-auto md:overflow-hidden">
           {/* Books List */}
-          <div className="md:col-span-7 overflow-y-auto p-4 border-b md:border-b-0 md:border-r border-border space-y-4">
+          <div className="md:col-span-7 md:min-h-0 md:overflow-y-auto p-4 border-b md:border-b-0 md:border-r border-border space-y-4">
             {groupedBooks.length === 0 ? (
               <p className="text-sm text-ink-muted text-center py-8">
                 {lang === 'ko' ? '일치하는 성경 권이 없습니다.' : 'No books match your filter.'}
@@ -191,7 +191,7 @@ export const BookChapterPicker: React.FC<BookChapterPickerProps> = ({
           </div>
 
           {/* Chapter Grid */}
-          <div className="md:col-span-5 overflow-y-auto p-4 bg-canvas/50 flex flex-col">
+          <div className="md:col-span-5 md:min-h-0 md:overflow-y-auto p-4 bg-canvas/50 flex flex-col">
             <div className="mb-3 pb-3 border-b border-border">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-lg font-semibold text-ink scripture-text">
@@ -220,7 +220,7 @@ export const BookChapterPicker: React.FC<BookChapterPickerProps> = ({
               </span>
               <span className="inline-flex items-center gap-1 text-[10px] text-gold">
                 <span className="w-2 h-2 rounded-full bg-gold inline-block" />
-                {lang === 'ko' ? '오프라인 전문 내장' : 'Full offline text'}
+                {lang === 'ko' ? '1,189장 전체 내장' : 'All 1,189 Chapters'}
               </span>
             </div>
 

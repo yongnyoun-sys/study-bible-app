@@ -55,6 +55,7 @@ export function getPreferLiveOnlineApi(): boolean {
 
 export function setPreferLiveOnlineApi(enabled: boolean): void {
   storageSet(LIVE_PREF_KEY, enabled ? 'true' : 'false');
+  if (enabled) providerBackoffUntil.clear();
 }
 
 // ============================================================================
@@ -121,11 +122,26 @@ const HELLOAO_COMMENTARY_MAP: Record<ScholarId, string> = {
   spurgeon: 'charles-spurgeon',
 };
 
-let browserOfflineUntil = 0;
+const providerBackoffUntil = new Map<string, number>();
+
+function getHostKey(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+function isProviderEligible(url?: string): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (!url) return true;
+  const until = providerBackoffUntil.get(getHostKey(url)) ?? 0;
+  return Date.now() >= until;
+}
 
 function isBrowserLiveEligible(): boolean {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
-  return Date.now() >= browserOfflineUntil;
+  return true;
 }
 
 function stripHtmlTags(raw: string): string {
@@ -137,7 +153,7 @@ function stripHtmlTags(raw: string): string {
 }
 
 async function fetchExternalWithTimeout(url: string, timeoutMs = 4000): Promise<Response | null> {
-  if (!isBrowserLiveEligible()) return null;
+  if (!isProviderEligible(url)) return null;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -146,10 +162,14 @@ async function fetchExternalWithTimeout(url: string, timeoutMs = 4000): Promise<
       signal: controller.signal,
     });
     window.clearTimeout(timer);
+    if (!res.ok) {
+      providerBackoffUntil.set(getHostKey(url), Date.now() + 15_000);
+      return null;
+    }
     return res;
   } catch {
     window.clearTimeout(timer);
-    browserOfflineUntil = Date.now() + 60_000;
+    providerBackoffUntil.set(getHostKey(url), Date.now() + 20_000);
     return null;
   }
 }
@@ -267,9 +287,8 @@ async function fetchChapterStandalone(
     // ignore corrupt cache
   }
 
-  // 3. Offline-first for bundled chapters unless user opted into preferring live APIs
-  const isBundled = BUNDLED_CHAPTER_SET.has(`${bookId}:${chapter}`);
-  if (isBundled && !getPreferLiveOnlineApi()) {
+  // 3. Offline-first across all 1,189 bundled chapters unless user enabled live online APIs
+  if (!getPreferLiveOnlineApi()) {
     return { version: ver, bookId, chapter, verses: [], source: 'fallback', fallbackNeeded: true };
   }
 

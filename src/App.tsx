@@ -27,7 +27,7 @@ import { TopicExplorer } from './components/study/TopicExplorer';
 import { HymnBookView } from './components/hymns';
 import { BibleAtlasView, SmartChapterMapPanel } from './components/maps';
 import { formatReference } from './data/books';
-import { getOfflineChapter } from './data/offlineBible';
+import { getOfflineChapter, useOfflineBibleReady } from './data/offlineBible';
 import { searchHymns as searchKoreanHymns } from './data/hymns';
 import { api, isStandaloneMode, loadGuestStudyData, saveGuestStudyData } from './lib/api';
 
@@ -57,14 +57,16 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('reader');
   const [currentBookId, setCurrentBookId] = useState<number>(43); // John
   const [currentChapter, setCurrentChapter] = useState<number>(3); // Chapter 3
-  const [focusedVerse, setFocusedVerse] = useState<number | undefined>(16);
+  const [focusedVerse, setFocusedVerse] = useState<number | undefined>(undefined);
   const [readerDrawerTab, setReaderDrawerTab] = useState<StudyDrawerTab | undefined>(undefined);
   const [readerStrongsNumber, setReaderStrongsNumber] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   const [selectedHymnNumber, setSelectedHymnNumber] = useState<number | undefined>(undefined);
   const [mapFocus, setMapFocus] = useState<{ eraId?: string; locationId?: string }>({});
 
-  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth < 1200
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -391,10 +393,12 @@ export default function App() {
   }, []);
 
   // Verse text snapshot for SmartChapterMapPanel place-name auto-detection
+  const offlineBibleReady = useOfflineBibleReady(settings.primaryVersion);
   const currentChapterTexts = useMemo(() => {
+    void offlineBibleReady;
     const ch = getOfflineChapter(settings.primaryVersion, currentBookId, currentChapter);
     return ch.verses.map((v) => v.text);
-  }, [settings.primaryVersion, currentBookId, currentChapter]);
+  }, [settings.primaryVersion, currentBookId, currentChapter, offlineBibleReady]);
 
   const currentReferenceLabel = useMemo(
     () =>

@@ -1012,12 +1012,12 @@ export const InteractiveSvgMap: React.FC<InteractiveSvgMapProps> = ({
       {/* Subtle Era Cartouche Badge (Bottom-Right in Full Mode) */}
       {!compact && (
         <div
-          className="absolute bottom-3.5 right-3.5 max-w-[270px] rounded-lg border border-border px-3 py-2 shadow-sm pointer-events-none"
+          className="hidden sm:block absolute bottom-3 right-3 max-w-[210px] rounded-lg border border-border px-2.5 py-1.5 shadow-sm pointer-events-none"
           style={{ backgroundColor: 'var(--bg-surface)', opacity: 0.94 }}
         >
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider font-semibold text-gold">
-            <Compass size={12} />
-            <span>{lang === 'ko' ? era.periodKo : era.period}</span>
+            <Compass size={11} className="shrink-0" />
+            <span className="truncate">{lang === 'ko' ? era.periodKo : era.period}</span>
           </div>
           <div className="text-xs font-semibold text-ink scripture-text mt-0.5 truncate">
             {lang === 'ko' ? era.nameKo : era.name}

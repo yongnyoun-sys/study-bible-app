@@ -113,7 +113,12 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
   const [showChords, setShowChords] = useState<boolean>(true);
 
   const hasMelody = hymn.melody.length > 0;
-  const effectiveViewMode: SheetViewMode = hasMelody ? viewMode : 'lyrics';
+  const hasLyrics = hymn.verses.length > 0 || Boolean(hymn.chorus);
+  const effectiveViewMode: SheetViewMode = !hasMelody
+    ? 'lyrics'
+    : !hasLyrics
+      ? 'staff'
+      : viewMode;
 
   const preferFlat = shouldUseFlatsForKey(hymn.keySignature, transpose);
   const transposedKeySig = transposeKeySignature(hymn.keySignature, transpose);
@@ -188,7 +193,7 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
       {/* View Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
         {/* View Mode Tabs */}
-        {hasMelody ? (
+        {hasMelody && hasLyrics ? (
           <div className="inline-flex items-center rounded-lg border border-border bg-elevated p-0.5 text-xs">
             <button
               type="button"
@@ -227,6 +232,15 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
               <span>{t('hymns.showNotation', lang)}</span>
             </button>
           </div>
+        ) : hasMelody ? (
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-burgundy">
+            <Music size={14} />
+            <span>
+              {lang === 'ko'
+                ? '코드 반주 오선 악보 (클릭 시 미리듣기)'
+                : 'Chord Accompaniment Staff (Click Any Note)'}
+            </span>
+          </div>
         ) : (
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-burgundy">
             <AlignLeft size={14} />
@@ -236,7 +250,7 @@ export const SheetNotationView: React.FC<SheetNotationViewProps> = ({
 
         {/* Right Controls: Language & Chords */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {effectiveViewMode !== 'staff' && (
+          {hasLyrics && effectiveViewMode !== 'staff' && (
             <div className="inline-flex items-center rounded-lg border border-border bg-elevated p-0.5">
               <span className="px-1.5 text-ink-muted">
                 <Languages size={13} />

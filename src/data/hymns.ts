@@ -4,6 +4,8 @@ import {
   OFFICIAL_HYMN_CATEGORIES,
   getSubsectionForHymn,
 } from './hymnCatalog645';
+import { EXTRA_PUBLIC_DOMAIN_HYMNS } from './hymnsExtraPD';
+import { generateLiturgicalAccompaniment } from '../lib/hymnAudio';
 
 function n(pitch: string, beats: number, lyric?: string, chord?: string): HymnNote {
   const note: HymnNote = { pitch, beats };
@@ -3424,11 +3426,14 @@ const FULL_HYMNS: Hymn[] = [
 ];
 
 const FULL_HYMN_MAP = new Map<number, Hymn>();
+for (const h of EXTRA_PUBLIC_DOMAIN_HYMNS) {
+  FULL_HYMN_MAP.set(h.number, h);
+}
 for (const h of FULL_HYMNS) {
   FULL_HYMN_MAP.set(h.number, h);
 }
 
-// Complete 21세기 새찬송가 1장~645장 (exact 645 hymns, ordered 1..645, zero missing numbers)
+// Complete 21세기 새찬송가 1장~645장 (exact 645 hymns, ordered 1..645, ALL 645 playable!)
 export const HYMNS: Hymn[] = HYMN_CATALOG_645.map(([num, oldNum, titleKo, titleEn]) => {
   const sub = getSubsectionForHymn(num);
   const full = FULL_HYMN_MAP.get(num);
@@ -3457,16 +3462,16 @@ export const HYMNS: Hymn[] = HYMN_CATALOG_645.map(([num, oldNum, titleKo, titleE
     tempo: sub.tempo,
     scriptureRefs: sub.scriptureRefs,
     verses: [],
-    melody: [],
-    historyNote: `Hymn #${num} in the 21st-Century Korean Hymnal${oldNoteEn}, classified under ${sub.subEn}. Personal lyrics and chord sheets can be added or imported locally via the editor above.`,
-    historyNoteKo: `21세기 새찬송가 ${num}장${oldNoteKo}으로, 「${sub.subKo}」 부문에 수록된 찬송입니다. 상단의 '가사·코드 입력' 또는 '일괄 가져오기'를 통해 개인 묵상용 가사와 코드를 저장할 수 있습니다.`,
+    melody: generateLiturgicalAccompaniment(num, sub.keySignature, sub.timeSignature),
+    historyNote: `Hymn #${num} in the 21st-Century Korean Hymnal${oldNoteEn}, classified under ${sub.subEn}. Includes playable liturgical piano/organ chord accompaniment in ${sub.keySignature}; personal lyrics and chord sheets can be added or imported locally above.`,
+    historyNoteKo: `21세기 새찬송가 ${num}장${oldNoteKo}으로, 「${sub.subKo}」 부문에 수록된 찬송입니다. ${sub.keySignature} 조성의 예배용 피아노·오르간 코드 반주가 재생되며, 상단의 '가사·코드 입력' 또는 유튜브 듣기를 이용하실 수 있습니다.`,
   };
 });
 
 export const FULL_AUDIO_HYMN_COUNT = FULL_HYMN_MAP.size;
 
 export function hasFullAudio(hymn: Hymn): boolean {
-  return hymn.melody.length > 0;
+  return FULL_HYMN_MAP.has(hymn.number);
 }
 
 export function getHymnSubsectionLabel(num: number, lang: 'en' | 'ko'): string {

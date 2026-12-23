@@ -46,11 +46,11 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="sticky top-0 z-30 h-14 bg-surface/95 backdrop-blur-md border-b border-border shadow-sm flex items-center justify-between px-3 lg:px-5 gap-3">
       {/* Left: Mobile Menu + Brand Crest */}
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={onToggleMobileMenu}
-          className="lg:hidden p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-elevated transition-colors"
+          className="lg:hidden p-2 rounded-lg text-ink-secondary hover:text-ink hover:bg-elevated transition-colors shrink-0"
           aria-label="Toggle navigation"
         >
           <Menu size={20} />
@@ -59,12 +59,12 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onGoHome}
-          className="flex items-center gap-2.5 text-left group min-w-0"
+          className="flex items-center gap-2.5 text-left group shrink-0"
         >
           <div className="w-9 h-9 rounded-lg bg-burgundy text-white flex items-center justify-center shadow-sm border border-gold/40 shrink-0 group-hover:bg-burgundy-hover transition-colors">
             <BookOpen size={18} />
           </div>
-          <div className="hidden sm:flex flex-col leading-tight min-w-0">
+          <div className="hidden lg:flex flex-col leading-tight min-w-0 max-w-[200px]">
             <span className="font-serif font-semibold text-base tracking-tight text-ink truncate">
               {t('app.title', lang)}
             </span>
@@ -79,12 +79,12 @@ export const TopBar: React.FC<TopBarProps> = ({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="flex-1 max-w-md h-9 px-3 rounded-lg bg-elevated/80 hover:bg-elevated border border-border hover:border-border-strong text-ink-muted flex items-center justify-between gap-2 transition-colors text-sm"
+        className="flex-1 min-w-0 max-w-md h-9 px-3 rounded-lg bg-elevated/80 hover:bg-elevated border border-border hover:border-border-strong text-ink-muted flex items-center justify-between gap-2 transition-colors text-sm overflow-hidden"
       >
-        <span className="flex items-center gap-2 truncate">
+        <span className="flex items-center gap-2 min-w-0 truncate">
           <Search size={15} className="text-burgundy shrink-0" />
-          <span className="truncate hidden md:inline">{t('search.placeholder', lang)}</span>
-          <span className="truncate md:hidden">{t('search.short', lang)}</span>
+          <span className="truncate hidden xl:inline">{t('search.placeholder', lang)}</span>
+          <span className="truncate xl:hidden">{t('search.short', lang)}</span>
         </span>
         <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[11px] font-mono bg-surface border border-border rounded text-ink-muted shrink-0">
           Ctrl K
